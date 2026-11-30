@@ -48,6 +48,14 @@ import DaycareKit
     #expect(Formatting.duration(3725) == "1 h 2 min")
   }
 
+  @Test func agesAreShort() {
+    #expect(Formatting.age(since: 1000, now: 1030) == "now")
+    #expect(Formatting.age(since: 1000, now: 1000 + 5 * 60) == "5m")
+    #expect(Formatting.age(since: 1000, now: 1000 + 3 * 3600) == "3h")
+    #expect(Formatting.age(since: 1000, now: 1000 + 50 * 3600) == "2d")
+    #expect(Formatting.age(since: 2000, now: 1000) == "now")
+  }
+
   @Test func choicesOrderAllowFirst() {
     #expect(ChoiceLabel.ordered(["deny", "always", "allow"]) == ["allow", "always", "deny"])
     #expect(ChoiceLabel.label("acceptForSession") == "Allow for session")

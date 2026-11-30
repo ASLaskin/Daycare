@@ -160,6 +160,8 @@
     "provider": "claude",
     "model": "opus",
     "effort": "high",
+    "chatModel": "sonnet",
+    "chatEffort": "low",
     "permissionMode": "acceptEdits",
     "models": [
       {
@@ -181,6 +183,23 @@
         "label": "High"
       }
     ]
+  },
+  "usage": {
+    "limits": [
+      {
+        "kind": "session",
+        "label": "Session",
+        "percent": 42,
+        "resetsAt": "2025-11-05T03:00:00Z"
+      },
+      {
+        "kind": "weekly_all",
+        "label": "Week",
+        "percent": 71.5,
+        "resetsAt": null
+      }
+    ],
+    "fetchedAt": 1762300000000
   },
   "unavailable": [
     "codex"

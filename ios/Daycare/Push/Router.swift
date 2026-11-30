@@ -20,9 +20,14 @@ final class Router {
   // Session on screen, for suppressing its banners
   var visibleSession: SessionId?
 
+  // Replaces whatever is open, so home is always one step back
   func open(_ session: SessionId) {
     tab = .sessions
     sessionPath = [session]
+  }
+
+  func home() {
+    sessionPath = []
   }
 
   func handle(_ push: PushData) {

@@ -17,13 +17,15 @@ public struct Snapshot: Codable, Hashable, Sendable {
   public var power: PowerState
   // Null until a desktop has connected once
   public var catalog: Catalog?
+  // Null until a desktop pushes it; absent from older coordinators
+  public var usage: Usage?
   public var unavailable: [String]
   // Absent from coordinators older than groups
   public var groups: [SessionGroup]
 
   public init(
     epoch: Epoch, seq: Int, sessions: [MobileSession], approvals: [Approval], power: PowerState,
-    catalog: Catalog?, unavailable: [String], groups: [SessionGroup]
+    catalog: Catalog?, usage: Usage? = nil, unavailable: [String], groups: [SessionGroup]
   ) {
     self.epoch = epoch
     self.seq = seq
@@ -31,6 +33,7 @@ public struct Snapshot: Codable, Hashable, Sendable {
     self.approvals = approvals
     self.power = power
     self.catalog = catalog
+    self.usage = usage
     self.unavailable = unavailable
     self.groups = groups
   }
@@ -44,6 +47,7 @@ public struct Snapshot: Codable, Hashable, Sendable {
       approvals: try c.decode([Approval].self, forKey: .approvals),
       power: try c.decode(PowerState.self, forKey: .power),
       catalog: try c.decodeIfPresent(Catalog.self, forKey: .catalog),
+      usage: try c.decodeIfPresent(Usage.self, forKey: .usage),
       unavailable: try c.decode([String].self, forKey: .unavailable),
       groups: try c.decodeIfPresent([SessionGroup].self, forKey: .groups) ?? []
     )

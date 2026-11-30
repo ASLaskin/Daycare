@@ -1,7 +1,6 @@
-// Start a session: prompt, location, model, effort, permissions, account, photos.
+// Start a session: chat or master, prompt, location, model, effort, permissions, account, photos.
 
 import DaycareKit
-import PhotosUI
 import SwiftUI
 
 struct NewSessionView: View {
@@ -11,7 +10,6 @@ struct NewSessionView: View {
 
   @State private var draft = NewSessionDraft()
   @State private var attachments = PhotoAttachments()
-  @State private var showingCamera = false
 
   var body: some View {
     NavigationStack {
@@ -26,7 +24,7 @@ struct NewSessionView: View {
           }
         }
       }
-      .navigationTitle("New session")
+      .navigationTitle(draft.masterMode ? "New master" : "New chat")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -43,23 +41,34 @@ struct NewSessionView: View {
         }
         draft.adopt(catalog, sessions: Array(store.sessions.values))
       }
+      .onChange(of: draft.masterMode) {
+        guard let catalog = store.catalog else {
+          return
+        }
+        draft.applyModeDefaults(catalog)
+      }
     }
   }
 
   private func form(_ catalog: Catalog) -> some View {
-    @Bindable var attachments = attachments
-    return Form {
+    Form {
+      Section {
+        Picker("Kind", selection: $draft.masterMode) {
+          Text("Chat").tag(false)
+          Text("Master").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+      } footer: {
+        Text(draft.masterMode ? "Can spawn and run workers." : "A plain conversation, no workers.")
+      }
       Section("Prompt") {
-        TextField("What should it do?", text: $draft.prompt, axis: .vertical)
+        TextField(draft.masterMode ? "What should it run?" : "What do you want to ask?", text: $draft.prompt, axis: .vertical)
           .lineLimit(4...12)
         PhotoTray(attachments: attachments)
-        HStack(spacing: 16) {
-          PhotosPicker("Photos", selection: $attachments.selection, maxSelectionCount: PhotoAttachments.limit, matching: .images)
-          if CameraPicker.isAvailable {
-            Button("Camera") { showingCamera = true }
-          }
-        }
-        .buttonStyle(.borderless)
+        AttachMenu(attachments: attachments)
+          .buttonStyle(.borderless)
       }
       Section("Where") {
         Picker("Location", selection: $draft.cwd) {
@@ -91,10 +100,6 @@ struct NewSessionView: View {
           }
         }
       }
-    }
-    .fullScreenCover(isPresented: $showingCamera) {
-      CameraPicker { attachments.add($0) }
-        .ignoresSafeArea()
     }
   }
 

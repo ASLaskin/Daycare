@@ -27,9 +27,11 @@ import { SessionGroup } from "./groups.ts"
 import { Base64 } from "./images.ts"
 import { PowerState } from "./power.ts"
 import { PermissionMode, Provider } from "./session.ts"
+import { Usage } from "./usage.ts"
 
 export { Catalog, CatalogAccount, Choice, DesktopCatalog, phoneCatalog } from "./catalog.ts"
 export { asEpoch, Entry, Epoch, MediaItem } from "./coordinator.ts"
+export { Usage, UsageLimit } from "./usage.ts"
 
 // Bumped on any breaking wire change
 export const PROTOCOL_VERSION = 1
@@ -117,6 +119,8 @@ export const MobileCreateCommand = Schema.Struct({
   permissionMode: PermissionMode,
   // Catalog's active account when absent
   accountId: Schema.optionalKey(AccountId),
+  // Master when absent; false starts a chat
+  masterMode: Schema.optionalKey(Schema.Boolean),
   // Paths from upload, sent as file references
   files: Schema.Array(FilePath),
 })
@@ -257,6 +261,8 @@ export const MobileEvent = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("chat"), session: SessionId, entry: Entry, event: ChatEvent }),
   Schema.Struct({ kind: Schema.Literal("power"), power: PowerState }),
   Schema.Struct({ kind: Schema.Literal("catalog"), catalog: Catalog }),
+  // Desktop's plan usage, replacing the previous one
+  Schema.Struct({ kind: Schema.Literal("usage"), usage: Usage }),
   // Every sidebar group, replacing the previous list
   Schema.Struct({ kind: Schema.Literal("groups"), groups: Schema.Array(SessionGroup) }),
   // New media files for a session, watched or not
@@ -280,6 +286,8 @@ export const MobileSnapshot = Schema.Struct({
   power: PowerState,
   // Null until a desktop has connected once
   catalog: Schema.NullOr(Catalog),
+  // Null until a desktop pushes plan usage
+  usage: Schema.NullOr(Usage),
   unavailable: Schema.Array(Schema.String),
   groups: Schema.Array(SessionGroup),
 })

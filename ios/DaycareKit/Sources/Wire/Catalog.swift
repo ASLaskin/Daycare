@@ -39,14 +39,17 @@ public struct Catalog: Codable, Hashable, Sendable {
   public var provider: Provider
   public var model: String
   public var effort: String
+  // Plain chat defaults; nil from older desktops
+  public var chatModel: String?
+  public var chatEffort: String?
   public var permissionMode: PermissionMode
   public var models: [Choice]
   public var efforts: [Choice]
 
   public init(
     locations: [Location], accounts: [Account], activeAccount: AccountId, defaultLocation: DirPath?,
-    provider: Provider, model: String, effort: String, permissionMode: PermissionMode,
-    models: [Choice], efforts: [Choice]
+    provider: Provider, model: String, effort: String, chatModel: String? = nil, chatEffort: String? = nil,
+    permissionMode: PermissionMode, models: [Choice], efforts: [Choice]
   ) {
     self.locations = locations
     self.accounts = accounts
@@ -55,8 +58,18 @@ public struct Catalog: Codable, Hashable, Sendable {
     self.provider = provider
     self.model = model
     self.effort = effort
+    self.chatModel = chatModel
+    self.chatEffort = chatEffort
     self.permissionMode = permissionMode
     self.models = models
     self.efforts = efforts
+  }
+
+  // Model and effort a new master or chat starts with
+  public func defaults(masterMode: Bool) -> (model: String, effort: String) {
+    if masterMode {
+      return (model, effort)
+    }
+    return (chatModel ?? model, chatEffort ?? effort)
   }
 }

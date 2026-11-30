@@ -27,6 +27,7 @@ import { isEffortLevel } from "../shared/efforts.ts"
 import type { Json } from "../shared/json.ts"
 import type { HistoryPage } from "../shared/mobile.ts"
 import type { Battery, PowerState } from "../shared/power.ts"
+import type { Usage } from "../shared/usage.ts"
 import { makeActivity } from "./activity.ts"
 import { type Cursor, loadHistory, loadRows, page, record, type Summary, summary } from "./history.ts"
 import { makeMediaIndex } from "./media.ts"
@@ -70,6 +71,7 @@ export interface HubState {
   readonly power: PowerState
   readonly unavailable: ReadonlyArray<string>
   readonly catalog: DesktopCatalog | null
+  readonly usage: Usage | null
   readonly groups: ReadonlyArray<SessionGroup>
 }
 
@@ -110,6 +112,8 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
   let workerEfforts = store.loadWorkerEfforts(db)
   let agentOptions = store.loadAgentOptions(db)
   let catalog = store.loadCatalog(db)
+  // Null until a desktop pushes one
+  let usage: Usage | null = null
   let groups = store.loadGroups(db)
 
   const session = (id: SessionId) => {
@@ -661,6 +665,10 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
         catalog = command.catalog
         broadcast({ kind: "catalog", catalog })
         return {}
+      case "usage":
+        usage = command.usage
+        broadcast({ kind: "usage", usage })
+        return {}
       case "pairing":
       case "pairing-rotate":
       case "pairing-setup":
@@ -734,6 +742,7 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
       power: power.state(),
       unavailable,
       catalog,
+      usage,
       groups,
     }),
 

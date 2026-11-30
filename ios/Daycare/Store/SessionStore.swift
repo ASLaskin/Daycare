@@ -1,4 +1,4 @@
-// Sessions, approvals, power and catalog from the snapshot and events.
+// Sessions, approvals, power, catalog and usage from the snapshot and events.
 
 import DaycareKit
 import Foundation
@@ -11,6 +11,8 @@ final class SessionStore {
   private(set) var approvals: [RequestId: Approval] = [:]
   private(set) var power: PowerState?
   private(set) var catalog: Catalog?
+  // Desktop plan usage; nil until a desktop pushes it
+  private(set) var usage: Usage?
   private(set) var unavailable: [String] = []
   private(set) var groups: [SessionGroup] = []
   // Snapshot received in this process; resume is only valid then
@@ -72,6 +74,7 @@ final class SessionStore {
     approvals = Dictionary(snapshot.approvals.map { ($0.request, $0) }, uniquingKeysWith: { _, newer in newer })
     power = snapshot.power
     catalog = snapshot.catalog
+    usage = snapshot.usage
     unavailable = snapshot.unavailable
     groups = snapshot.groups
     epoch = snapshot.epoch
@@ -97,6 +100,8 @@ final class SessionStore {
       self.power = power
     case .catalog(let catalog):
       self.catalog = catalog
+    case .usage(let usage):
+      self.usage = usage
     case .groups(let groups):
       self.groups = groups
     case .chat, .media, .unknown:
@@ -109,6 +114,7 @@ final class SessionStore {
     approvals = [:]
     power = nil
     catalog = nil
+    usage = nil
     unavailable = []
     groups = []
     loaded = false

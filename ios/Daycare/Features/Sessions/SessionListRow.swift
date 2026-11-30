@@ -11,12 +11,21 @@ struct SessionListRow: View {
 
   var body: some View {
     NavigationLink(value: session.id) {
-      SessionRow(session: session, status: store.status(of: session))
+      row
     }
     .swipeActions(edge: .trailing) {
       swipe
     }
     .modifier(GroupingActions(session: session))
+  }
+
+  @ViewBuilder
+  private var row: some View {
+    if session.role == .worker && session.parentId.flatMap({ store.sessions[$0] }) != nil {
+      WorkerRow(session: session, status: store.status(of: session))
+    } else {
+      SessionRow(session: session, status: store.status(of: session), workers: store.workers(of: session.id).filter { !$0.archived }.count)
+    }
   }
 
   private var target: SessionTarget { SessionTarget(session: session.id) }

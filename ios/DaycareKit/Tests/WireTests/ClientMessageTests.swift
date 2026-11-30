@@ -37,5 +37,6 @@ import DaycareKit
     #expect(json.contains(#""effort":null"#))
     #expect(!json.contains("accountId"))
     #expect(!json.contains(#""name""#))
+    #expect(!json.contains("masterMode"))
   }
 }

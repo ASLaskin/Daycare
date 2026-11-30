@@ -12,6 +12,8 @@ struct NewSessionDraft {
   var effort = ""
   var permissionMode: PermissionMode = .default
   var accountId: AccountId = "default"
+  // False starts a plain chat
+  var masterMode = true
 
   var canStart: Bool {
     cwd != nil && !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -20,10 +22,14 @@ struct NewSessionDraft {
   mutating func adopt(_ catalog: Catalog, sessions: [MobileSession]) {
     cwd = catalog.defaultLocation ?? locations(catalog, sessions: sessions).first?.path
     provider = catalog.provider
-    model = catalog.model
-    effort = catalog.effort
+    applyModeDefaults(catalog)
     permissionMode = catalog.permissionMode
     accountId = catalog.activeAccount
+  }
+
+  // Catalog model and effort for the current mode
+  mutating func applyModeDefaults(_ catalog: Catalog) {
+    (model, effort) = catalog.defaults(masterMode: masterMode)
   }
 
   // Catalog locations, then other session folders
@@ -49,6 +55,7 @@ struct NewSessionDraft {
       effort: effort.isEmpty ? nil : effort,
       permissionMode: permissionMode,
       accountId: accountId == catalog?.activeAccount ? nil : accountId,
+      masterMode: masterMode,
       files: []
     )
   }

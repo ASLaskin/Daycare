@@ -120,6 +120,10 @@ final class AppModel {
     }
     pairing = DebugSeed.pairing
     store.apply(DebugSeed.snapshot)
+    TranscriptCache().save(DebugSeed.transcript, for: "s1")
+    if let session = DebugSeed.openSession {
+      router.open(session)
+    }
   }
   #endif
 
@@ -175,7 +179,7 @@ final class AppModel {
     case .removed(let removed):
       transcripts.removed(removed.session)
       media.removed(removed.session)
-    case .session, .approval, .approvalResolved, .power, .catalog, .groups, .unknown:
+    case .session, .approval, .approvalResolved, .power, .catalog, .usage, .groups, .unknown:
       return
     }
   }

@@ -76,18 +76,25 @@ struct PhotoTray: View {
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
           ForEach(attachments.photos) { photo in
-            VStack(spacing: 2) {
-              if let preview = photo.preview {
-                Image(uiImage: preview)
-                  .resizable()
-                  .scaledToFill()
-                  .frame(width: 64, height: 64)
-                  .clipShape(RoundedRectangle(cornerRadius: 8))
-              }
-              Button("Remove") {
-                attachments.remove(photo)
-              }
-              .font(.caption2)
+            if let preview = photo.preview {
+              Image(uiImage: preview)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(alignment: .topTrailing) {
+                  Button {
+                    attachments.remove(photo)
+                  } label: {
+                    Image(systemName: "xmark")
+                      .font(.caption2.weight(.bold))
+                      .foregroundStyle(.white)
+                      .frame(width: 20, height: 20)
+                      .background(.black.opacity(0.6), in: Circle())
+                  }
+                  .accessibilityLabel("Remove photo")
+                  .padding(4)
+                }
             }
           }
         }

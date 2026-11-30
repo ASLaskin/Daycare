@@ -10,7 +10,6 @@ struct SessionDetailView: View {
   @Environment(TranscriptStore.self) private var transcripts
   @Environment(MediaStore.self) private var media
   @Environment(Router.self) private var router
-  @State private var showingMedia = false
 
   var body: some View {
     Group {
@@ -20,6 +19,19 @@ struct SessionDetailView: View {
         ContentUnavailableView {
           Text("Session removed")
         }
+      }
+    }
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationBarBackButtonHidden()
+    .toolbar(.hidden, for: .tabBar)
+    .toolbar {
+      ToolbarItem(placement: .topBarLeading) {
+        Button {
+          router.home()
+        } label: {
+          Image(systemName: "house")
+        }
+        .accessibilityLabel("Home")
       }
     }
     .onAppear {
@@ -38,37 +50,41 @@ struct SessionDetailView: View {
   }
 
   private func content(_ session: MobileSession) -> some View {
-    VStack(spacing: 0) {
-      TranscriptView(session: session)
-      SessionApprovals(session: id)
-      ComposerView(session: session)
-    }
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .principal) {
+    TranscriptView(session: session)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {
-          Text(session.name)
-            .font(.headline)
-            .lineLimit(1)
-          HStack(spacing: 6) {
-            RoleTag(session: session)
-            StatusText(status: store.status(of: session))
-          }
+          SessionApprovals(session: id)
+          ComposerView(session: session)
         }
       }
-      ToolbarItemGroup(placement: .topBarTrailing) {
-        let count = media.list(id).count
-        if count > 0 {
-          Button("Media \(count)") {
-            showingMedia = true
-          }
+      .toolbar {
+        ToolbarItem(placement: .principal) {
+          SessionTitle(session: session)
         }
-        SessionActionsMenu(session: session)
+        ToolbarItem(placement: .topBarTrailing) {
+          SessionMenu(session: session)
+        }
+      }
+  }
+}
+
+// Name over kind and status
+struct SessionTitle: View {
+  let session: MobileSession
+
+  @Environment(SessionStore.self) private var store
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Text(session.name)
+        .font(.headline)
+        .lineLimit(1)
+      HStack(spacing: 6) {
+        RoleTag(session: session)
+        StatusText(status: store.status(of: session))
       }
     }
-    .sheet(isPresented: $showingMedia) {
-      MediaGalleryView(session: id)
-    }
+    .frame(maxWidth: 240)
   }
 }
 

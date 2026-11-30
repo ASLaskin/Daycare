@@ -1,4 +1,4 @@
-// One session: name, kind, status in words, preview and age.
+// Master or chat row: name, kind and status, latest line, folder and age.
 
 import DaycareKit
 import SwiftUI
@@ -6,30 +6,29 @@ import SwiftUI
 struct SessionRow: View {
   let session: MobileSession
   let status: SessionStatus
+  let workers: Int
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(alignment: .firstTextBaseline) {
+    VStack(alignment: .leading, spacing: 3) {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(session.name)
-          .font(.headline)
+          .font(.body.weight(.semibold))
           .lineLimit(1)
-        if session.role == .master {
-          RoleTag(session: session)
-        }
-        Spacer()
+        RoleTag(session: session)
+        Spacer(minLength: 8)
         StatusText(status: status)
       }
       if let preview = session.preview, !preview.isEmpty {
         Text(preview)
           .font(.subheadline)
           .foregroundStyle(.secondary)
-          .lineLimit(2)
+          .lineLimit(1)
       }
       HStack {
-        Text(directory)
+        Text(meta)
         Spacer()
         if let at = session.lastEventAt {
-          Text(Date(timeIntervalSince1970: at / 1000), style: .relative)
+          Text(Formatting.age(since: at / 1000))
         }
       }
       .font(.caption)
@@ -39,8 +38,30 @@ struct SessionRow: View {
     .padding(.vertical, 2)
   }
 
-  private var directory: String {
-    session.cwd.rawValue.split(separator: "/").last.map(String.init) ?? session.cwd.rawValue
+  // Folder, plus the worker count for masters
+  private var meta: String {
+    let folder = session.cwd.rawValue.split(separator: "/").last.map(String.init) ?? session.cwd.rawValue
+    guard workers > 0 else {
+      return folder
+    }
+    return "\(folder), \(Formatting.count(workers, "worker"))"
+  }
+}
+
+// Worker beneath its master: one line, name and status
+struct WorkerRow: View {
+  let session: MobileSession
+  let status: SessionStatus
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      Text(session.name)
+        .font(.subheadline)
+        .lineLimit(1)
+      Spacer(minLength: 8)
+      StatusText(status: status)
+    }
+    .padding(.leading, 14)
   }
 }
 

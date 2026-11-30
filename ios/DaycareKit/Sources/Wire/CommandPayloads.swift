@@ -37,12 +37,14 @@ public struct CreateSession: Codable, Hashable, Sendable {
   public var permissionMode: PermissionMode
   // Catalog's active account when absent
   public var accountId: AccountId?
+  // Master when nil; false starts a chat
+  public var masterMode: Bool?
   // Paths from upload, sent as file references
   public var files: [FilePath]
 
   public init(
     provider: Provider, cwd: DirPath, prompt: String, name: String?, model: String?, effort: String?,
-    permissionMode: PermissionMode, accountId: AccountId?, files: [FilePath]
+    permissionMode: PermissionMode, accountId: AccountId?, masterMode: Bool? = nil, files: [FilePath]
   ) {
     self.provider = provider
     self.cwd = cwd
@@ -52,11 +54,12 @@ public struct CreateSession: Codable, Hashable, Sendable {
     self.effort = effort
     self.permissionMode = permissionMode
     self.accountId = accountId
+    self.masterMode = masterMode
     self.files = files
   }
 
   private enum CodingKeys: String, CodingKey {
-    case provider, cwd, prompt, name, model, effort, permissionMode, accountId, files
+    case provider, cwd, prompt, name, model, effort, permissionMode, accountId, masterMode, files
   }
 
   // Nullable model and effort are sent as explicit nulls
@@ -70,6 +73,7 @@ public struct CreateSession: Codable, Hashable, Sendable {
     try container.encode(effort, forKey: .effort)
     try container.encode(permissionMode, forKey: .permissionMode)
     try container.encodeIfPresent(accountId, forKey: .accountId)
+    try container.encodeIfPresent(masterMode, forKey: .masterMode)
     try container.encode(files, forKey: .files)
   }
 }

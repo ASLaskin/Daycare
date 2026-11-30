@@ -158,6 +158,7 @@ describe("handshake", () => {
       expect(snap.sessions.map((s) => s.id)).toEqual([session])
       expect(snap.sessions[0]).toMatchObject({ lastEntry: null, preview: null })
       expect(snap.catalog).toBeNull()
+      expect(snap.usage).toBeNull()
       expect("history" in snap).toBe(false)
     }
   })
@@ -272,6 +273,19 @@ describe("resume", () => {
   })
 })
 
+describe("usage", () => {
+  test("desktop usage reaches snapshots and live phones", async () => {
+    const r = await start()
+    const { c } = await greet(r)
+    await c.next()
+    const usage = { limits: [{ kind: "session", label: "Session", percent: 42, resetsAt: null }], fetchedAt: 1767225600000 }
+    expect(r.hub.command({ method: "usage", usage })).toEqual({ result: {} })
+    expect(await c.next()).toMatchObject({ type: "event", event: { kind: "usage", usage } })
+    const later = await greet(r, { device: "phone-2" })
+    expect(await later.c.next()).toMatchObject({ type: "snapshot", usage })
+  })
+})
+
 describe("requests", () => {
   test("a repeated key replays the stored result without running again", async () => {
     const r = await start()
@@ -318,6 +332,21 @@ describe("requests", () => {
     const created = r.hub.state().sessions.find((s) => s.id !== session)
     expect(created).toMatchObject({ cwd: media, name: "Media", accountId: DEFAULT_ACCOUNT, configDir: null, role: "master" })
     expect(created?.icon).toBeTruthy()
+  })
+
+  test("create starts a chat when masterMode is false", async () => {
+    const r = await start()
+    const { c } = await greet(r)
+    await c.next()
+    r.hub.command({ method: "catalog", catalog })
+    const create = { method: "create", provider: "claude", cwd: media, prompt: "", model: null, effort: null, permissionMode: "default", files: [] }
+    await request(c, { ...create, name: "Chat", masterMode: false })
+    await request(c, { ...create, name: "Master" })
+    const made = r.hub.state().sessions.filter((s) => s.id !== session).map((s) => [s.name, s.role, s.masterMode])
+    expect(made).toEqual([
+      ["Chat", "master", false],
+      ["Master", "master", true],
+    ])
   })
 
   test("uploads land under attachments and are size checked", async () => {

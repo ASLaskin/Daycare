@@ -36,6 +36,10 @@ import DaycareKit
     #expect(snapshot.power.battery?.minutesRemaining == 185)
     #expect(snapshot.power.lidClosed == LidClosed(enabled: false, active: false))
     #expect(snapshot.catalog?.models.map(\.id) == ["opus", "sonnet"])
+    #expect(snapshot.usage?.limits.map(\.kind) == ["session", "weekly_all"])
+    #expect(snapshot.usage?.limits.map(\.percent) == [42, 71.5])
+    #expect(snapshot.usage?.limits.last?.resetsAt == nil)
+    #expect(snapshot.usage?.fetchedAt == 1762300000000)
     #expect(snapshot.unavailable == ["codex"])
     #expect(snapshot.groups == [SessionGroup(id: "g-1", name: "Group 1", color: .teal, collapsed: false, members: ["s-master", "s-chat"])])
   }
@@ -43,6 +47,7 @@ import DaycareKit
   @Test func olderCoordinatorFieldsDefault() throws {
     var json = try #require(try Fixture.object(Fixture.data("server/snapshot")) as? [String: Any])
     json["groups"] = nil
+    json["usage"] = nil
     let sessions = try #require(json["sessions"] as? [[String: Any]])
     json["sessions"] = sessions.map { $0.filter { $0.key != "masterMode" } }
     guard case .snapshot(let snapshot) = try WireCodec.decodeServer(try JSONSerialization.data(withJSONObject: json)) else {
@@ -50,6 +55,7 @@ import DaycareKit
       return
     }
     #expect(snapshot.groups.isEmpty)
+    #expect(snapshot.usage == nil)
     #expect(snapshot.sessions.map(\.masterMode) == [true, false, true])
   }
 
@@ -64,6 +70,7 @@ import DaycareKit
       return
     }
     #expect(snapshot.catalog == nil)
+    #expect(snapshot.usage == nil)
     #expect(snapshot.power.battery == nil)
     #expect(snapshot.power.lidClosed == nil)
   }
@@ -110,6 +117,8 @@ import DaycareKit
       throw CocoaError(.coderInvalidValue)
     }
     #expect(catalog.permissionMode == .acceptEdits)
+    #expect(catalog.defaults(masterMode: true) == ("opus", "high"))
+    #expect(catalog.defaults(masterMode: false) == ("sonnet", "low"))
     guard case .media(let media) = try event("media") else {
       throw CocoaError(.coderInvalidValue)
     }
@@ -118,6 +127,26 @@ import DaycareKit
       throw CocoaError(.coderInvalidValue)
     }
     #expect(groups.map(\.collapsed) == [true])
+    guard case .usage(let usage) = try event("usage") else {
+      throw CocoaError(.coderInvalidValue)
+    }
+    #expect(usage.limits.first == UsageLimit(kind: "session", label: "Session", percent: 42, resetsAt: "2025-11-05T03:00:00Z"))
+  }
+
+  @Test func catalogFromOlderDesktopFallsBackToMasterDefaults() throws {
+    var json = try #require(try Fixture.object(Fixture.data("server/event-catalog")) as? [String: Any])
+    var event = try #require(json["event"] as? [String: Any])
+    let catalog = try #require(event["catalog"] as? [String: Any])
+    event["catalog"] = catalog.filter { $0.key != "chatModel" && $0.key != "chatEffort" }
+    json["event"] = event
+    guard case .event(let frame) = try WireCodec.decodeServer(try JSONSerialization.data(withJSONObject: json)),
+      case .catalog(let older) = frame.event
+    else {
+      Issue.record("Expected catalog event")
+      return
+    }
+    #expect(older.chatModel == nil)
+    #expect(older.defaults(masterMode: false) == ("opus", "high"))
   }
 
   @Test func responses() throws {

@@ -10,6 +10,7 @@
     "model": null,
     "effort": "high",
     "permissionMode": "default",
+    "masterMode": false,
     "files": [
       "/a.jpg"
     ]

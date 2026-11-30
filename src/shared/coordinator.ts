@@ -9,6 +9,7 @@ import { ChatImage } from "./images.ts"
 import { LidClosed, PowerState } from "./power.ts"
 import { PermissionMode, Provider, SessionRole } from "./session.ts"
 import { KeepAwake } from "./settings.ts"
+import { Usage } from "./usage.ts"
 
 export const NativeId = Schema.String.pipe(Schema.brand("NativeId"))
 export type NativeId = typeof NativeId.Type
@@ -149,6 +150,8 @@ export const LidCommand = Schema.Struct({ method: Schema.Literal("lid"), lid: Sc
 export const ToolCommand = Schema.Struct({ method: Schema.Literal("tool"), master: SessionId, name: Schema.String, input: Schema.Json })
 // Desktop settings phones start sessions from; persisted
 export const CatalogCommand = Schema.Struct({ method: Schema.Literal("catalog"), catalog: DesktopCatalog })
+// Desktop's plan usage for the active account; kept in memory
+export const UsageCommand = Schema.Struct({ method: Schema.Literal("usage"), usage: Usage })
 // Phone gateway status as PairingInfo
 export const PairingCommand = Schema.Struct({ method: Schema.Literal("pairing") })
 // New token; closes every phone connection
@@ -176,6 +179,7 @@ export const Command = Schema.Union([
   LidCommand,
   ToolCommand,
   CatalogCommand,
+  UsageCommand,
   PairingCommand,
   PairingRotateCommand,
   PairingSetupCommand,
@@ -222,6 +226,7 @@ export const HubEvent = Schema.Union([
   // Media files the session newly mentions that exist on disk
   Schema.Struct({ kind: Schema.Literal("media"), session: SessionId, items: Schema.Array(MediaItem) }),
   Schema.Struct({ kind: Schema.Literal("catalog"), catalog: DesktopCatalog }),
+  Schema.Struct({ kind: Schema.Literal("usage"), usage: Usage }),
   Schema.Struct({ kind: Schema.Literal("groups"), groups: Schema.Array(SessionGroup) }),
 ])
 export type HubEvent = typeof HubEvent.Type

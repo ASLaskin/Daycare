@@ -21,6 +21,7 @@ import { runtimeDir, socketPath } from "../../shared/runtime.ts"
 import { AppPaths } from "../AppPaths.ts"
 import { makeCoordinatorAccounts } from "./accounts.ts"
 import { makeCatalogSync } from "./catalog.ts"
+import { makeUsageSync } from "./usage.ts"
 import { makeAlerts } from "./alerts.ts"
 import { connect } from "./client.ts"
 import { restartCoordinator, startCoordinator } from "./launch.ts"
@@ -108,6 +109,7 @@ const make = (version: string) =>
 
     const workerModels = makeWorkerModelsSync(settingsStore, (command) => client.request(command))
     const catalog = makeCatalogSync(settingsStore, accounts.configDir, (command) => client.request(command))
+    const usageSync = makeUsageSync(usage, (command) => client.request(command))
 
     const power = yield* makePower({
       config: defaultPowerConfig(path.join(userData, "lid-release")),
@@ -124,6 +126,7 @@ const make = (version: string) =>
         if (status.state === "connected") {
           void Effect.runFork(workerModels.pushCurrent)
           void Effect.runFork(catalog.pushCurrent)
+          void Effect.runFork(usageSync.pushCurrent)
           power.onConnect()
         }
         if (status.state === "unavailable") {
@@ -174,6 +177,7 @@ const make = (version: string) =>
             return
           case "media":
           case "catalog":
+          case "usage":
             return
         }
       },
@@ -181,6 +185,7 @@ const make = (version: string) =>
     yield* Effect.addFinalizer(() => Effect.sync(client.close))
     yield* workerModels.follow
     yield* catalog.follow
+    yield* usageSync.follow
 
     const request = (command: Command) => Effect.promise(() => client.request(command))
 

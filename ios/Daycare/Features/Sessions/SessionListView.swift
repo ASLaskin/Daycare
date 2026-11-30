@@ -1,52 +1,65 @@
-// Masters and chats with their workers beneath, newest first, gathered into groups.
+// Open masters and chats with their workers, groups inline, closed ones below.
 
 import DaycareKit
 import SwiftUI
 
 struct SessionListView: View {
+  let showClosed: Bool
+
   @Environment(SessionStore.self) private var store
-  @AppStorage("showArchived") private var showArchived = false
-  @AppStorage("showClosed") private var showClosed = true
 
   var body: some View {
     List {
-      if !store.loaded && store.sessions.isEmpty {
-        Text("Waiting for the Mac")
-          .foregroundStyle(.secondary)
-      }
+      ConnectionBanner()
+      UsageSection()
       ForEach(entries) { entry in
         switch entry {
         case .single(let family):
           Section {
-            FamilyRows(family: family, showArchived: showArchived)
+            FamilyRows(family: family)
           }
         case .group(let group, let members):
-          GroupSection(group: group, members: members, showArchived: showArchived)
+          GroupSection(group: group, members: members)
         }
       }
-      if !store.orphans.isEmpty {
+      let orphans = store.orphans.filter { !$0.archived }
+      if !orphans.isEmpty {
         Section("Workers") {
-          ForEach(store.orphans.filter { showArchived || !$0.archived }) { SessionListRow(session: $0) }
+          ForEach(orphans) { SessionListRow(session: $0) }
         }
       }
-      Section {
-        Toggle("Show closed", isOn: $showClosed)
-        Toggle("Show archived workers", isOn: $showArchived)
+      if showClosed && !closed.isEmpty {
+        Section("Closed") {
+          ForEach(closed) { SessionListRow(session: $0.master) }
+        }
       }
     }
     .listStyle(.insetGrouped)
+    .listSectionSpacing(12)
     .overlay {
-      if store.loaded && store.sessions.isEmpty {
-        ContentUnavailableView {
-          Text("No sessions")
-        } description: {
-          Text("Start one with New.")
-        }
+      placeholder
+    }
+  }
+
+  @ViewBuilder
+  private var placeholder: some View {
+    if !store.loaded && store.sessions.isEmpty {
+      ProgressView("Waiting for the Mac")
+    }
+    if store.loaded && store.sessions.isEmpty {
+      ContentUnavailableView {
+        Text("No sessions")
+      } description: {
+        Text("Start one with the plus button.")
       }
     }
   }
 
   private var entries: [SessionListEntry] {
-    GroupLayout.entries(store.families.filter { showClosed || !$0.master.closed }, groups: store.groups)
+    GroupLayout.entries(store.families.filter { !$0.master.closed }, groups: store.groups)
+  }
+
+  private var closed: [SessionFamily] {
+    store.families.filter(\.master.closed)
   }
 }

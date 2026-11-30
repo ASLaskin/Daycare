@@ -25,6 +25,8 @@
       "provider": "claude",
       "model": "opus",
       "effort": "high",
+      "chatModel": "sonnet",
+      "chatEffort": "low",
       "permissionMode": "acceptEdits",
       "models": [
         {

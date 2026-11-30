@@ -37,6 +37,8 @@ public enum MobileEvent: Codable, Hashable, Sendable {
   case chat(SessionChatEvent)
   case power(PowerState)
   case catalog(Catalog)
+  // Desktop plan usage, replacing the previous one
+  case usage(Usage)
   case media(MediaEvent)
   // Every sidebar group, replacing the previous list
   case groups([SessionGroup])
@@ -44,7 +46,7 @@ public enum MobileEvent: Codable, Hashable, Sendable {
   case unknown(String)
 
   private enum Keys: String, CodingKey {
-    case session, approval, power, catalog, groups
+    case session, approval, power, catalog, usage, groups
   }
 
   public init(from decoder: Decoder) throws {
@@ -58,6 +60,7 @@ public enum MobileEvent: Codable, Hashable, Sendable {
     case "chat": self = .chat(try SessionChatEvent(from: decoder))
     case "power": self = .power(try container.decode(PowerState.self, forKey: .power))
     case "catalog": self = .catalog(try container.decode(Catalog.self, forKey: .catalog))
+    case "usage": self = .usage(try container.decode(Usage.self, forKey: .usage))
     case "media": self = .media(try MediaEvent(from: decoder))
     case "groups": self = .groups(try container.decode([SessionGroup].self, forKey: .groups))
     default: self = .unknown(kind)
@@ -85,6 +88,9 @@ public enum MobileEvent: Codable, Hashable, Sendable {
     case .catalog(let catalog):
       try container.encode(catalog, forKey: .catalog)
       try encoder.encode(discriminator: .kind, "catalog", payload: nil)
+    case .usage(let usage):
+      try container.encode(usage, forKey: .usage)
+      try encoder.encode(discriminator: .kind, "usage", payload: nil)
     case .media(let media):
       try encoder.encode(discriminator: .kind, "media", payload: media)
     case .groups(let groups):

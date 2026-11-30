@@ -5,7 +5,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { DEFAULT_ACCOUNT } from "../../shared/accounts.ts"
 import type { AccountId } from "../../shared/ids.ts"
-import type { Usage, UsageLimit } from "../../shared/usage.ts"
+import { Usage, type UsageLimit } from "../../shared/usage.ts"
 import type { RateLimited, UsageUnavailable } from "./errors.ts"
 
 const MIN_GAP = Duration.minutes(3)
@@ -15,15 +15,7 @@ const MAX_BACKOFF = Duration.hours(1)
 
 // Last usage saved to disk.
 const SavedUsage = Schema.Struct({
-  limits: Schema.Array(
-    Schema.Struct({
-      kind: Schema.String,
-      label: Schema.String,
-      percent: Schema.Number,
-      resetsAt: Schema.NullOr(Schema.String),
-    }),
-  ),
-  fetchedAt: Schema.Number,
+  ...Usage.fields,
   blockedUntil: Schema.optionalKey(Schema.Number),
 })
 

@@ -59,6 +59,7 @@ export const createCommand = (
       permissionMode: command.permissionMode,
       accountId,
       configDir: account.configDir,
+      ...(command.masterMode === undefined ? {} : { masterMode: command.masterMode }),
     },
   }
 }

@@ -44,6 +44,8 @@ describe("catalogOf", () => {
     expect(catalog.defaultLocation).toBe(asDirPath("/repo"))
     expect(catalog.model).toBe("sonnet")
     expect(catalog.effort).toBe("high")
+    expect(catalog.chatModel).toBe(baseSettings.chatModel)
+    expect(catalog.chatEffort).toBe(baseSettings.chatEffort)
     expect(catalog.iconPack).toBe(baseSettings.iconPack)
     expect(catalog.randomNames).toBe(baseSettings.randomNames)
     expect(catalog.models).toEqual(CATALOG_MODELS)
@@ -79,13 +81,13 @@ describe("makeCatalogSync", () => {
 
   test("follows only changes the catalog reads", async () => {
     const sent: Array<Command> = []
-    const changes = [settings, { ...settings, theme: baseSettings.theme, sidebarWidth: 400 }, { ...settings, masterModel: "opus" }]
+    const changes = [settings, { ...settings, theme: baseSettings.theme, sidebarWidth: 400 }, { ...settings, masterModel: "opus" }, { ...settings, masterModel: "opus", chatModel: "haiku" }]
     const sync = makeCatalogSync(store(settings, changes), configDir, async (c) => {
       sent.push(c)
       return {}
     })
     await Effect.runPromise(Effect.scoped(sync.follow.pipe(Effect.flatMap(Fiber.join))))
-    expect(sent.map((c) => (c.method === "catalog" ? c.catalog.model : null))).toEqual(["sonnet", "opus"])
+    expect(sent.map((c) => (c.method === "catalog" ? c.catalog.model : null))).toEqual(["sonnet", "opus", "opus"])
   })
 
   test("ignores a disconnected coordinator", async () => {

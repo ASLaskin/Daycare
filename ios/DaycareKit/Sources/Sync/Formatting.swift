@@ -38,6 +38,19 @@ public enum Formatting {
     n == 1 ? "1 \(noun)" : "\(n) \(noun)s"
   }
 
+  // Short age of an epoch seconds time: "now", "5m", "3h", "2d"
+  public static func age(since seconds: Double, now: Double = Date().timeIntervalSince1970) -> String {
+    let minutes = Int(max(0, now - seconds) / 60)
+    guard minutes >= 1 else {
+      return "now"
+    }
+    guard minutes >= 60 else {
+      return "\(minutes)m"
+    }
+    let hours = minutes / 60
+    return hours < 24 ? "\(hours)h" : "\(hours / 24)d"
+  }
+
   public static func cost(_ usd: Double) -> String {
     String(format: "$%.2f", usd)
   }

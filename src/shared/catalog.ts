@@ -20,6 +20,9 @@ export const Catalog = Schema.Struct({
   provider: Provider,
   model: Schema.String,
   effort: Schema.String,
+  // Plain chat defaults; absent from catalogs stored before chat mode
+  chatModel: Schema.optionalKey(Schema.String),
+  chatEffort: Schema.optionalKey(Schema.String),
   permissionMode: PermissionMode,
   models: Schema.Array(Choice),
   efforts: Schema.Array(Choice),
@@ -48,6 +51,8 @@ export const phoneCatalog = (c: DesktopCatalog): Catalog => ({
   provider: c.provider,
   model: c.model,
   effort: c.effort,
+  ...(c.chatModel === undefined ? {} : { chatModel: c.chatModel }),
+  ...(c.chatEffort === undefined ? {} : { chatEffort: c.chatEffort }),
   permissionMode: c.permissionMode,
   models: c.models,
   efforts: c.efforts,

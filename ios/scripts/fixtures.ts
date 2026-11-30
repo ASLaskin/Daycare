@@ -78,9 +78,19 @@ const catalog = {
   provider: "claude",
   model: "opus",
   effort: "high",
+  chatModel: "sonnet",
+  chatEffort: "low",
   permissionMode: "acceptEdits",
   models: [{ id: "opus", label: "Opus" }, { id: "sonnet", label: "Sonnet" }],
   efforts: [{ id: "low", label: "Low" }, { id: "high", label: "High" }],
+}
+
+const usage = {
+  limits: [
+    { kind: "session", label: "Session", percent: 42, resetsAt: "2025-11-05T03:00:00Z" },
+    { kind: "weekly_all", label: "Week", percent: 71.5, resetsAt: null },
+  ],
+  fetchedAt: 1762300000000,
 }
 
 const media = {
@@ -118,8 +128,8 @@ const chatEvents: Record<string, object> = {
 
 const server: Record<string, object> = {
   welcome: { type: "welcome", protocol: 1, coordinator: "0.2.0", epoch: "ep-1", resumed: false },
-  snapshot: { type: "snapshot", epoch: "ep-1", seq: 4182, sessions: [session, worker, chat], approvals: [approval], power, catalog, unavailable: ["codex"], groups: [group] },
-  "snapshot-empty": { type: "snapshot", epoch: "ep-1", seq: 0, sessions: [], approvals: [], power: { ...power, battery: null, lidClosed: null }, catalog: null, unavailable: [], groups: [] },
+  snapshot: { type: "snapshot", epoch: "ep-1", seq: 4182, sessions: [session, worker, chat], approvals: [approval], power, catalog, usage, unavailable: ["codex"], groups: [group] },
+  "snapshot-empty": { type: "snapshot", epoch: "ep-1", seq: 0, sessions: [], approvals: [], power: { ...power, battery: null, lidClosed: null }, catalog: null, usage: null, unavailable: [], groups: [] },
   "event-session": { type: "event", seq: 4183, event: { kind: "session", session } },
   "event-removed": { type: "event", seq: 4184, event: { kind: "removed", session: "s-worker", parentId: "s-master" } },
   "event-approval": { type: "event", seq: 4185, event: { kind: "approval", approval } },
@@ -128,6 +138,7 @@ const server: Record<string, object> = {
   "event-power": { type: "event", seq: 4188, event: { kind: "power", power } },
   "event-catalog": { type: "event", seq: 4189, event: { kind: "catalog", catalog } },
   "event-media": { type: "event", seq: 4190, event: { kind: "media", session: "s-master", items: [media] } },
+  "event-usage": { type: "event", seq: 4192, event: { kind: "usage", usage } },
   "event-groups": { type: "event", seq: 4191, event: { kind: "groups", groups: [{ ...group, collapsed: true }] } },
   "response-ok": { type: "response", id: 7, result: { accepted: "coordinator", entry: 43 }, replayed: true },
   "response-error": { type: "response", id: 8, error: { code: "rejected", message: "Session closed" } },
@@ -151,7 +162,7 @@ const client: Record<string, object> = {
   "hello-bare": { type: "hello", protocol: 1, app: "1.0 (1)", token: "tok", device: "dev" },
   watch: command({ method: "watch", sessions: ["s-master"], deltas: false }),
   history: command({ method: "history", session: "s-master", before: 10, limit: 50 }),
-  create: command({ method: "create", provider: "claude", cwd: "/Users/me/code/app", prompt: "Fix it", model: null, effort: "high", permissionMode: "default", files: ["/a.jpg"] }, "k-create"),
+  create: command({ method: "create", provider: "claude", cwd: "/Users/me/code/app", prompt: "Fix it", model: null, effort: "high", permissionMode: "default", masterMode: false, files: ["/a.jpg"] }, "k-create"),
   send: command({ method: "send", session: "s-master", text: "hi", files: [] }, "k-send"),
   upload: command({ method: "upload", name: "photo.jpg", data: "aGk=" }, "k-send:0"),
   interrupt: command({ method: "interrupt", session: "s-master" }, "k1"),

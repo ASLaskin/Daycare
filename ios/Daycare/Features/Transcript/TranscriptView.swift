@@ -1,4 +1,4 @@
-// Scrolling transcript: loads older pages at the top, follows the bottom.
+// Scrolling transcript: opens at the bottom, follows it, loads older pages when scrolled up.
 
 import DaycareKit
 import SwiftUI
@@ -12,24 +12,29 @@ struct TranscriptView: View {
   @State private var position = ScrollPosition(edge: .bottom)
   @State private var atBottom = true
   @State private var viewing: MediaSelection?
+  // Hidden until first placed at the bottom, so it never jumps on open
+  @State private var revealed = false
+  // Older pages wait for a real scroll, not the first layout
+  @State private var userScrolled = false
 
   var body: some View {
     let items = transcripts.items(session.id)
+    let blocks = TranscriptBlocks.build(items)
     let mediaByEntry = media.byEntry(session.id)
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 14) {
-        header(first: items.first?.id)
-        ForEach(items) { item in
+        header(first: blocks.first?.id)
+        ForEach(blocks) { block in
           VStack(alignment: .leading, spacing: 8) {
-            TranscriptRowView(item: item, session: session.id)
-            let attached = item.entries.flatMap { mediaByEntry[$0] ?? [] }
+            blockView(block)
+            let attached = block.entries.flatMap { mediaByEntry[$0] ?? [] }
             if !attached.isEmpty {
               MediaStrip(session: session.id, items: attached) { picked in
                 viewing = MediaSelection(items: media.list(session.id), start: picked)
               }
             }
           }
-          .id(item.id)
+          .id(block.id)
         }
         ForEach(outbox.pendingSends(for: session.id)) { item in
           PendingBubble(item: item)
@@ -41,13 +46,27 @@ struct TranscriptView: View {
     .scrollPosition($position)
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.interactively)
+    .opacity(revealed ? 1 : 0)
+    .overlay {
+      if !revealed {
+        ProgressView()
+      }
+    }
     .onScrollGeometryChange(for: Bool.self) { geometry in
       geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
     } action: { _, isAtBottom in
       atBottom = isAtBottom
     }
+    .onScrollPhaseChange { _, phase in
+      if phase == .interacting {
+        userScrolled = true
+      }
+    }
+    .task(id: settleKey(items)) {
+      await settle(empty: items.isEmpty)
+    }
     .onChange(of: tailKey(items)) {
-      guard atBottom else {
+      guard atBottom, revealed else {
         return
       }
       withAnimation(.easeOut(duration: 0.15)) {
@@ -74,7 +93,7 @@ struct TranscriptView: View {
       ProgressView()
         .frame(maxWidth: .infinity)
     }
-    if transcript?.hasOlder == true {
+    if transcript?.hasOlder == true && userScrolled {
       ProgressView()
         .frame(maxWidth: .infinity)
         .onAppear {
@@ -87,6 +106,34 @@ struct TranscriptView: View {
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity)
     }
+  }
+
+  @ViewBuilder
+  private func blockView(_ block: TranscriptBlock) -> some View {
+    switch block {
+    case .item(let item):
+      TranscriptRowView(item: item, session: session.id)
+    case .tools(let items):
+      ToolRun(items: items)
+    }
+  }
+
+  // Reveals once rows stop arriving, or once an empty sync is over
+  private func settle(empty: Bool) async {
+    guard !revealed else {
+      return
+    }
+    try? await Task.sleep(for: .milliseconds(empty ? 250 : 60))
+    guard !Task.isCancelled, !(empty && transcripts.syncing.contains(session.id)) else {
+      return
+    }
+    position.scrollTo(edge: .bottom)
+    try? await Task.sleep(for: .milliseconds(30))
+    revealed = true
+  }
+
+  private func settleKey(_ items: [TranscriptItem]) -> String {
+    "\(items.count)-\(transcripts.syncing.contains(session.id))"
   }
 
   private func loadOlder(keeping first: String?) {

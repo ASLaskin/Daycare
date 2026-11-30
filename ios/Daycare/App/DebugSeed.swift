@@ -7,6 +7,34 @@ import Foundation
 enum DebugSeed {
   static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-DaycareSeed") }
 
+  // Session to open at launch, from -DaycareOpen <id>
+  static var openSession: SessionId? {
+    let args = ProcessInfo.processInfo.arguments
+    guard let index = args.firstIndex(of: "-DaycareOpen"), args.indices.contains(index + 1) else {
+      return nil
+    }
+    return SessionId(args[index + 1])
+  }
+
+  // Checkout refactor conversation with a run of tool calls
+  static var transcript: Transcript {
+    let tools = [("t1", "Read", "src/cart/reducer.ts"), ("t2", "Grep", "useCart"), ("t3", "Bash", "bun test cart")]
+    let calls = tools.enumerated().flatMap { index, tool in
+      [
+        HistoryRow(entry: 3 + index * 2, event: .toolStart(ToolStartEvent(toolUseId: ToolUseId(tool.0), name: tool.1, title: tool.2, input: .null, parentToolUseId: nil))),
+        HistoryRow(entry: 4 + index * 2, event: .toolEnd(ToolEndEvent(toolUseId: ToolUseId(tool.0), isError: false, content: "ok", structured: nil))),
+      ]
+    }
+    let rows =
+      [
+        HistoryRow(entry: 1, event: .user(UserEvent(text: "Split the cart reducer, it is way too big", images: [], omittedImages: 0, files: []))),
+        HistoryRow(entry: 2, event: .text(TextEvent(block: "a", text: "Looking at the reducer and its callers first."))),
+      ] + calls + [
+        HistoryRow(entry: 9, event: .text(TextEvent(block: "b", text: "Splitting into `items.ts` and `totals.ts`. Tests pass on the old shape, moving on."))),
+      ]
+    return Transcript(rows: rows, hasOlder: false, evicted: false)
+  }
+
   static let pairing = PairingLink(host: "preview.local", port: 7443, token: "preview")
 
   static var snapshot: Snapshot {
@@ -26,7 +54,19 @@ enum DebugSeed {
       SessionGroup(id: "g2", name: "Side quests", color: .violet, collapsed: true, members: ["s4", "s5", "s6"]),
     ]
     let power = PowerState(mode: .whileRunning, holding: true, busyCount: 1, battery: nil, lidClosed: nil, error: nil)
-    return Snapshot(epoch: "seed", seq: 0, sessions: sessions, approvals: [], power: power, catalog: nil, unavailable: [], groups: groups)
+    let hour = 3_600_000.0
+    let resets = { (ms: Double) in ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: (now + ms) / 1000)) }
+    let usage = Usage(
+      limits: [
+        UsageLimit(kind: "session", label: "Session", percent: 42, resetsAt: resets(2 * hour)),
+        UsageLimit(kind: "weekly_all", label: "Week", percent: 71, resetsAt: resets(80 * hour)),
+      ],
+      fetchedAt: minutes(1)
+    )
+    return Snapshot(
+      epoch: "seed", seq: 0, sessions: sessions, approvals: [], power: power, catalog: nil, usage: usage, unavailable: [],
+      groups: groups
+    )
   }
 
   private static func session(

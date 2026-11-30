@@ -6,7 +6,6 @@ import SwiftUI
 struct GroupSection: View {
   let group: SessionGroup
   let members: [SessionFamily]
-  let showArchived: Bool
 
   var body: some View {
     Section {
@@ -14,7 +13,7 @@ struct GroupSection: View {
         .listRowBackground(GroupBar(color: group.color.color))
       if !group.collapsed {
         ForEach(members) { family in
-          FamilyRows(family: family, showArchived: showArchived, tint: group.color.color)
+          FamilyRows(family: family, tint: group.color.color)
         }
       }
     }

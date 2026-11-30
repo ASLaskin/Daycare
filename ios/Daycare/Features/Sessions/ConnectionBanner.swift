@@ -1,4 +1,4 @@
-// Thin status line when not connected, with the queued count.
+// Connection state and send failures as a list section, hidden when online.
 
 import SwiftUI
 
@@ -7,31 +7,29 @@ struct ConnectionBanner: View {
   @Environment(Outbox.self) private var outbox
 
   var body: some View {
-    VStack(spacing: 0) {
-      if let text {
-        Text(text)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 6)
-      }
-      if let failure = outbox.failures.first {
-        HStack {
-          Text("Could not \(failure.method): \(failure.message)")
+    if text != nil || !outbox.failures.isEmpty {
+      Section {
+        if let text {
+          Text(text)
             .font(.footnote)
-            .foregroundStyle(.red)
-            .lineLimit(2)
-          Spacer()
-          Button("Dismiss") {
-            outbox.dismiss(failure)
-          }
-          .font(.footnote)
+            .foregroundStyle(.secondary)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 6)
+        ForEach(outbox.failures) { failure in
+          HStack {
+            Text("Could not \(failure.method): \(failure.message)")
+              .font(.footnote)
+              .foregroundStyle(.red)
+              .lineLimit(2)
+            Spacer()
+            Button("Dismiss") {
+              outbox.dismiss(failure)
+            }
+            .font(.footnote)
+            .buttonStyle(.borderless)
+          }
+        }
       }
     }
-    .background(.bar)
   }
 
   private var queued: String {
