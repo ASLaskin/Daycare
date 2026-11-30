@@ -36,8 +36,22 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
-  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Font stacks keyed by setting id, picked in appearance.ts */
+  --sans-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
+  --sans-inter: "Inter", var(--sans-system);
+  --sans-grotesk: "Space Grotesk", var(--sans-system);
+  --sans-nunito: "Nunito", var(--sans-system);
+  --sans-fraunces: "Fraunces", Georgia, serif;
+  --sans-mono: var(--mono);
+  --mono-system: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono-jetbrains: "JetBrains Mono", var(--mono-system);
+  --mono-fira: "Fira Code", var(--mono-system);
+  --mono-plex: "IBM Plex Mono", var(--mono-system);
+  --mono-space: "Space Mono", var(--mono-system);
+  --mono-pixel: "VT323", var(--mono-system);
+  --sans: var(--sans-system);
+  --mono: var(--mono-system);
+  --scheme: dark;
   --fs: 13px;
 
   --sidebar-w: 288px;
@@ -50,5 +64,4 @@ html[data-motion="off"] { --m: 0; }
 html[data-motion="fast"] { --m: 0.55; }
 html[data-motion="slow"] { --m: 1.7; }
 
-html[data-font="inter"] { --sans: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-html[data-mono="jetbrains"] { --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace; }
+html[data-scheme="light"] { --scheme: light; }

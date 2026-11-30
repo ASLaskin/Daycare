@@ -1,4 +1,4 @@
-// Built in dark themes.
+// Built in themes.
 
 import { Schema } from "effect"
 import { asThemeId, type ThemeId } from "../ids.ts"
@@ -109,4 +109,76 @@ export const ULTRAVIOLET: BuiltinTheme = {
   }),
 }
 
-export const BUILTIN_THEMES: ReadonlyArray<BuiltinTheme> = [GRAPHITE, EMBER, TIDE, ULTRAVIOLET]
+export const SAKURA: BuiltinTheme = {
+  id: asThemeId("sakura"),
+  name: "Sakura",
+  sub: "Petal white, blossom pink accent",
+  palette: palette({
+    bg: "#fffafb",
+    panel: "#fdf0f4",
+    "panel-2": "#fae6ed",
+    "panel-3": "#f5d9e3",
+    line: "#f0d0dc",
+    "line-strong": "#e5b8c9",
+    overlay: "#fbe6ee",
+    shadow: "#9c5470",
+    text: "#3d2430",
+    muted: "#7d5464",
+    faint: "#a8808f",
+    accent: "#d1336f",
+    working: "#c23b80",
+    needs: "#a86a00",
+    done: "#1f7f55",
+    exited: "#c7351f",
+  }),
+}
+
+export const HACKER: BuiltinTheme = {
+  id: asThemeId("hacker"),
+  name: "Hacker",
+  sub: "Pure black, phosphor green",
+  palette: palette({
+    bg: "#000000",
+    panel: "#030904",
+    "panel-2": "#071209",
+    "panel-3": "#0c1d0f",
+    line: "#0f2914",
+    "line-strong": "#18421f",
+    overlay: "#000000",
+    shadow: "#000000",
+    text: "#7dff9a",
+    muted: "#3dbd5c",
+    faint: "#237a37",
+    accent: "#39ff14",
+    working: "#39ff14",
+    needs: "#ffd23f",
+    done: "#2ef2ff",
+    exited: "#ff3b3b",
+  }),
+}
+
+export const NEON: BuiltinTheme = {
+  id: asThemeId("neon"),
+  name: "Neon",
+  sub: "Midnight violet, electric purple",
+  palette: palette({
+    bg: "#0b0016",
+    panel: "#130226",
+    "panel-2": "#1b0535",
+    "panel-3": "#250946",
+    line: "#310c5c",
+    "line-strong": "#4a1685",
+    overlay: "#04000a",
+    shadow: "#000000",
+    text: "#f8ecff",
+    muted: "#c29ceb",
+    faint: "#8459b3",
+    accent: "#c64bff",
+    working: "#00eaff",
+    needs: "#ffe14d",
+    done: "#3dff9e",
+    exited: "#ff3d81",
+  }),
+}
+
+export const BUILTIN_THEMES: ReadonlyArray<BuiltinTheme> = [GRAPHITE, EMBER, TIDE, ULTRAVIOLET, SAKURA, HACKER, NEON]

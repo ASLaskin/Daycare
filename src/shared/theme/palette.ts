@@ -1,7 +1,7 @@
 // Theme colour tokens and their CSS variables.
 
 import { Schema } from "effect"
-import { HexColor } from "./color.ts"
+import { HexColor, luminance } from "./color.ts"
 
 export const THEME_TOKENS = [
   "bg",
@@ -41,3 +41,8 @@ export const paletteVars = (palette: Palette): ReadonlyArray<readonly [string, s
 // Palette built token by token
 export const paletteOf = (color: (token: ThemeToken) => HexColor): Palette =>
   Object.fromEntries(THEME_TOKENS.map((token) => [token, color(token)])) as Palette
+
+export type Scheme = "light" | "dark"
+
+// Light when the background is bright
+export const schemeOf = (palette: Palette): Scheme => (luminance(palette.bg) > 0.4 ? "light" : "dark")

@@ -23,8 +23,8 @@ export const DEFAULT_KEEP_AWAKE: KeepAwake = "while-running"
 
 export const AppIcon = Schema.Literals(["random", "block", "sleepybot", "house"])
 export const Motion = Schema.Literals(["off", "fast", "normal", "slow"])
-export const Font = Schema.Literals(["system", "inter"])
-export const MonoFont = Schema.Literals(["system", "jetbrains"])
+export const Font = Schema.Literals(["system", "inter", "grotesk", "nunito", "fraunces", "mono"])
+export const MonoFont = Schema.Literals(["system", "jetbrains", "fira", "plex", "space", "pixel"])
 export const RailTab = Schema.Literals(["skills", "attachments", "archived", "reels"])
 export type RailTab = typeof RailTab.Type
 export const FeedTab = Schema.Literals(["reels", "shorts"])

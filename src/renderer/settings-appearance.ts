@@ -15,12 +15,14 @@ const renderPickers = () => {
   const root = document.documentElement.dataset
   segPicker($("#motion-picker"), MOTIONS, root["motion"] ?? "", (motion) => saveSettings({ motion }))
   choicePicker($("#font-picker"), FONTS, root["font"] ?? "", (font) => saveSettings({ font }), (b, it) => {
-    b.dataset["font"] = it.id
-    b.append(el("span", "font-sample", "The quick brown fox"))
+    const sample = el("span", "font-sample", "The quick brown fox")
+    sample.style.fontFamily = `var(--sans-${it.id})`
+    b.append(sample)
   })
   choicePicker($("#mono-picker"), MONOS, root["mono"] ?? "", (monoFont) => saveSettings({ monoFont }), (b, it) => {
-    b.dataset["mono"] = it.id
-    b.append(el("span", "font-sample mono", "const x = { a: 0 };"))
+    const sample = el("span", "font-sample mono", "const ok = (x) => x !== 0")
+    sample.style.fontFamily = `var(--mono-${it.id})`
+    b.append(sample)
   })
 }
 

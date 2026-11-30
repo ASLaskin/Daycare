@@ -37,7 +37,7 @@
   transition: background var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .chat .chat-send svg { width: 15px; height: 15px; }
-.chat .chat-send:hover:not(:disabled) { background: #fff; }
+.chat .chat-send:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 82%, var(--accent)); }
 .chat .chat-send:disabled { opacity: 0.25; cursor: default; }
 .chat .chat-stop {
   display: inline-flex;
