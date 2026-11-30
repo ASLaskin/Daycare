@@ -8,6 +8,7 @@ import { el } from "../dom.ts"
 import { saveSettings, settings } from "../store.ts"
 import { previewPalette } from "./apply.ts"
 import { deleteCustom, discardDraft, MAX_NAME, renameActive, saveDraft, setColor, startDraft, type ThemePatch } from "./edits.ts"
+import { copyTheme, mountImport } from "./share.ts"
 import { randomTheme } from "./random.ts"
 import { TOKEN_GROUPS } from "./token-groups.ts"
 
@@ -111,7 +112,8 @@ export const mountThemeEditor = (host: HTMLElement) => {
   const remove = button("ghost", "Delete", () => edit((s) => deleteCustom(s, activeTheme(s).id)))
   const save = button("primary small", "Save preset", () => edit((s) => saveDraft(s, asThemeId(`custom-${crypto.randomUUID()}`))))
   const actions = el("div", "inline-actions")
-  actions.append(button("ghost", "Randomize", randomize), discard, remove, save)
+  const paste = mountImport(edit)
+  actions.append(button("ghost", "Randomize", randomize), button("ghost", "Copy", copyTheme), button("ghost", "Import", paste.open), discard, remove, save)
   const head = el("div", "theme-head")
   head.append(title, name, actions)
   const note = el("div", "hint")
@@ -124,7 +126,7 @@ export const mountThemeEditor = (host: HTMLElement) => {
     group.append(el("div", "theme-group-title", g.label), grid)
     return { group, rows: built.map((b) => b.row) }
   })
-  host.replaceChildren(head, note, ...groups.map((g) => g.group))
+  host.replaceChildren(head, note, paste.node, ...groups.map((g) => g.group))
   view = { title, name, note, discard, remove, save, rows: groups.flatMap((g) => g.rows) }
 }
 

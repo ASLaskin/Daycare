@@ -8,7 +8,7 @@ import { parseHex } from "./color.ts"
 import { Palette, paletteOf } from "./palette.ts"
 
 // Missing or invalid tokens fall back to Graphite
-const LenientPalette = Schema.Record(Schema.String, Schema.Json).pipe(
+export const LenientPalette = Schema.Record(Schema.String, Schema.Json).pipe(
   Schema.decodeTo(
     Palette,
     SchemaTransformation.transform<typeof Palette.Encoded, JsonObject>({

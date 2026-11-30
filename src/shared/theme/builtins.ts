@@ -133,30 +133,6 @@ export const SAKURA: BuiltinTheme = {
   }),
 }
 
-export const HACKER: BuiltinTheme = {
-  id: asThemeId("hacker"),
-  name: "Hacker",
-  sub: "Pure black, phosphor green",
-  palette: palette({
-    bg: "#000000",
-    panel: "#030904",
-    "panel-2": "#071209",
-    "panel-3": "#0c1d0f",
-    line: "#0f2914",
-    "line-strong": "#18421f",
-    overlay: "#000000",
-    shadow: "#000000",
-    text: "#7dff9a",
-    muted: "#3dbd5c",
-    faint: "#237a37",
-    accent: "#39ff14",
-    working: "#39ff14",
-    needs: "#ffd23f",
-    done: "#2ef2ff",
-    exited: "#ff3b3b",
-  }),
-}
-
 export const NEON: BuiltinTheme = {
   id: asThemeId("neon"),
   name: "Neon",
@@ -181,4 +157,4 @@ export const NEON: BuiltinTheme = {
   }),
 }
 
-export const BUILTIN_THEMES: ReadonlyArray<BuiltinTheme> = [GRAPHITE, EMBER, TIDE, ULTRAVIOLET, SAKURA, HACKER, NEON]
+export const BUILTIN_THEMES: ReadonlyArray<BuiltinTheme> = [GRAPHITE, EMBER, TIDE, ULTRAVIOLET, SAKURA, NEON]

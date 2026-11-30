@@ -83,3 +83,9 @@ export const deleteCustom = (s: ThemeState, id: ThemeId): ThemePatch => ({
   customThemes: s.customThemes.filter((t) => t.id !== id),
   theme: s.theme === id ? GRAPHITE.id : s.theme,
 })
+
+// Saves a pasted theme as a new preset and selects it
+export const addImported = (s: ThemeState, id: ThemeId, name: string, palette: Palette): ThemePatch => ({
+  customThemes: [...s.customThemes, { id, name: uniqueName(cleanName(name) || "Imported", takenNames(s)), palette }],
+  theme: id,
+})

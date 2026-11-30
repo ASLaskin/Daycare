@@ -64,3 +64,8 @@
   border-radius: var(--r-sm);
 }
 .theme-hex:focus { color: var(--text); }
+
+.theme-import { display: flex; flex-direction: column; gap: 8px; }
+.theme-import-text { width: 100%; font: 12px/1.5 var(--mono); resize: vertical; }
+.theme-import .inline-actions { justify-content: flex-end; }
+.theme-import-error { margin-right: auto; color: var(--exited); }
