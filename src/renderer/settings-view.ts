@@ -1,6 +1,7 @@
 // Settings screen: tabs and panels.
 
 import { $, el } from "./dom.ts"
+import { transition } from "./motion.ts"
 import { initPowerView } from "./power-view.ts"
 import { refreshAccounts, renderAccounts, wireAccounts } from "./settings-accounts.ts"
 import { refreshFeedAccounts, renderFeedAccounts, wireFeedAccounts } from "./settings-feed-accounts.ts"
@@ -83,7 +84,7 @@ const openSettings = () => {
   }
 }
 
-export const toggleSettings = () => (isSettingsOpen() ? closeSettings() : openSettings())
+export const toggleSettings = () => transition(isSettingsOpen() ? closeSettings : openSettings)
 
 export const initSettingsView = () => {
   wireGeneral()

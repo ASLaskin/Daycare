@@ -2,6 +2,7 @@
 
 import type { Layout } from "../shared/settings.ts"
 import { renderLayoutPicker } from "./layout-picker.ts"
+import { transition } from "./motion.ts"
 import { saveSettings, settings } from "./store.ts"
 import { toast } from "./toast.ts"
 
@@ -73,7 +74,7 @@ export const setLayout = (id: Layout) => {
     return
   }
   saveSettings({ layout: id }).then(() => {
-    relayoutAll()
+    transition(relayoutAll)
     toast(`${layoutOf(id).label} layout`)
   })
 }

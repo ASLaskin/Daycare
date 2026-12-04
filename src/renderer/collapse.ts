@@ -5,6 +5,7 @@ import type { SessionView } from "../shared/session.ts"
 import { renderTray } from "./collapse-tray.ts"
 import { focusSession, isFocused } from "./focus.ts"
 import { applyLayout } from "./layout.ts"
+import { transition } from "./motion.ts"
 import { panes, workersOf } from "./state.ts"
 import { releaseZoom } from "./zoom.ts"
 
@@ -67,29 +68,38 @@ export const collapse = (id: SessionId) => {
   if (p.info.role === "master" && workers.every((w) => collapsed.has(w.id))) {
     workers.forEach((w) => collapsed.delete(w.id))
   }
-  releaseZoom(p)
-  collapsed.add(id)
-  syncGroup(masterId)
+  transition(() => {
+    releaseZoom(p)
+    collapsed.add(id)
+    syncGroup(masterId)
+  })
 }
 
 export const expand = (id: SessionId) => {
   const p = panes.get(id)
   const masterId = p ? masterOf(p.info) : null
-  if (!collapsed.delete(id) || !masterId) {
+  if (!masterId || !collapsed.has(id)) {
     return
   }
-  syncGroup(masterId)
+  transition(() => {
+    collapsed.delete(id)
+    syncGroup(masterId)
+  })
 }
 
 export const collapseWorkers = (masterId: SessionId) => {
-  workersOf(masterId).forEach((w) => collapsed.add(w.id))
-  collapsed.delete(masterId)
-  syncGroup(masterId)
+  transition(() => {
+    workersOf(masterId).forEach((w) => collapsed.add(w.id))
+    collapsed.delete(masterId)
+    syncGroup(masterId)
+  })
 }
 
 export const expandAll = (masterId: SessionId) => {
-  membersOf(masterId).forEach((m) => collapsed.delete(m.id))
-  syncGroup(masterId)
+  transition(() => {
+    membersOf(masterId).forEach((m) => collapsed.delete(m.id))
+    syncGroup(masterId)
+  })
 }
 
 // Repaints the tray mark of a collapsed session.

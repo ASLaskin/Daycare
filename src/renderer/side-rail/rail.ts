@@ -1,5 +1,6 @@
 import type { RailTab } from "../../shared/settings.ts"
 import { el } from "../dom.ts"
+import { transition } from "../motion.ts"
 import { onSettingsChanged, settings } from "../store.ts"
 import { PAGES, type RailControls } from "./pages.ts"
 import { applyRailWidth, wireRailHandle } from "./resize.ts"
@@ -29,9 +30,11 @@ const show = (tab: RailTab, open: boolean) => {
   if (!open || tab !== sideRail.tab) {
     sideRail.wide = false
   }
+  const changed = open !== sideRail.open || tab !== sideRail.tab
   sideRail.open = open
   sideRail.tab = tab
-  apply()
+  const render = changed ? () => transition(apply) : apply
+  render()
   if (revealed) {
     PAGES.find((p) => p.id === tab)?.shown?.()
   }
@@ -85,7 +88,9 @@ export const mountSideRail = (root: HTMLElement) => {
     }
   })
   wireRailHandle(handle, root)
-  show(settings().railTab, settings().railOpen)
+  sideRail.open = settings().railOpen
+  sideRail.tab = settings().railTab
+  apply()
 }
 
 // Follow state saved from elsewhere

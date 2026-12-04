@@ -1,7 +1,5 @@
 /* Collapsed sidebar strip and folded worker marks. */
 
-body.sidebar-ready { transition: grid-template-columns var(--t-slow) var(--ease); }
-body.resizing { transition: none; }
 body.sidebar-collapsed { grid-template-columns: var(--sidebar-collapsed-w) 1fr; }
 
 .brand-name { overflow: hidden; white-space: nowrap; }
@@ -39,7 +37,6 @@ body.sidebar-collapsed .sidebar-foot { padding: 10px 6px 12px; }
 body.sidebar-collapsed #open-settings { justify-content: center; padding: 6px 0; }
 /* Clears the window buttons hanging past the strip. */
 body.sidebar-collapsed .toolbar { padding-left: 40px; }
-.toolbar { transition: padding-left var(--t-slow) var(--ease); }
 
 .strip-item {
   flex: none;

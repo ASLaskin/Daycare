@@ -13,6 +13,7 @@ import { setFocused } from "./focus.ts"
 import { beginRename, shownName } from "./rename.ts"
 import { roleLabel } from "./role-label.ts"
 import { menuButton } from "./menu-button.ts"
+import { transitionName } from "./motion.ts"
 import { renderSidebar } from "./sidebar.ts"
 import { wireSplitHandle } from "./split-handle.ts"
 import { type Pane, panes } from "./state.ts"
@@ -87,6 +88,7 @@ export const createPane = (info: SessionView) => {
   // Masters appear at once like switching to one; workers slide into a visible grid
   const pane = el("div", info.role === "worker" ? "pane enter" : "pane")
   pane.dataset["id"] = info.id
+  pane.style.viewTransitionName = transitionName("pane", info.id)
   const { head, els } = buildHead(info)
   const host = el("div", "pane-body")
   pane.append(head, host)

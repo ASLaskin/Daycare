@@ -48,10 +48,8 @@
   padding: 12px 10px 10px;
   background: var(--panel);
   border-left: 1px solid var(--line);
-  animation: rail-in var(--t) var(--ease-out) both;
 }
 .side-rail.open .sr-panel { display: flex; }
-@keyframes rail-in { from { opacity: 0; transform: translateX(6px); } }
 
 .work { position: relative; container-type: size; }
 .side-rail.wide { position: absolute; inset: 0; z-index: 5; }

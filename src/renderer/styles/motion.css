@@ -1,0 +1,24 @@
+/* View transitions, scaled by the motion setting. */
+
+.sidebar { view-transition-name: sidebar; }
+.toolbar { view-transition-name: toolbar; }
+.side-rail { view-transition-name: rail; }
+
+::view-transition-group(*) {
+  overflow: clip;
+  animation-duration: var(--t-slow);
+  animation-timing-function: var(--ease-out);
+}
+
+/* Clipped at natural size instead of stretched */
+::view-transition-old(*),
+::view-transition-new(*) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation-duration: var(--t);
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(rail),
+::view-transition-new(rail) { object-position: right top; }

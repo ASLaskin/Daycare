@@ -4,6 +4,7 @@ import type { SessionId } from "../shared/ids.ts"
 import * as chat from "./chat/index.ts"
 import { el } from "./dom.ts"
 import { focused, focusSession } from "./focus.ts"
+import { transition } from "./motion.ts"
 import { type Pane, panes } from "./state.ts"
 
 // Static SVG markup for the zoom button.
@@ -41,14 +42,16 @@ export const toggleZoom = (id: SessionId) => {
     return
   }
   const on = zoomedId !== id
-  document.querySelectorAll(".pane.zoomed, .group.zoomed").forEach((x) => x.classList.remove("zoomed"))
-  panes.forEach((x) => setIcon(x, "zoom", ZOOM_TITLE))
   zoomedId = on ? id : null
-  if (on) {
-    p.pane.closest(".group")?.classList.add("zoomed")
-    p.pane.classList.add("zoomed")
-    setIcon(p, "unzoom", UNZOOM_TITLE)
-  }
+  transition(() => {
+    document.querySelectorAll(".pane.zoomed, .group.zoomed").forEach((x) => x.classList.remove("zoomed"))
+    panes.forEach((x) => setIcon(x, "zoom", ZOOM_TITLE))
+    if (on) {
+      p.pane.closest(".group")?.classList.add("zoomed")
+      p.pane.classList.add("zoomed")
+      setIcon(p, "unzoom", UNZOOM_TITLE)
+    }
+  })
   focusSession(id)
 }
 

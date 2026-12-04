@@ -102,8 +102,6 @@
 .group.zoomed .master-slot, .group.zoomed .worker-grid { display: contents; }
 .group.zoomed .split-handle { display: none; }
 .group.zoomed .pane:not(.zoomed) { display: none; }
-.group.zoomed .pane.zoomed { animation: zoom-in var(--t-slow) var(--ease-out) both; }
-@keyframes zoom-in { from { opacity: 0.6; transform: scale(0.992); } }
 
 /* tray: collapsed panes as marks */
 .group-tray { display: none; flex: none; align-items: center; gap: 2px; height: 24px; min-width: 0; }

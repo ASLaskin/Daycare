@@ -6,10 +6,8 @@
   background: var(--bg);
   overflow-y: auto;
   z-index: 5;
-  animation: settings-in var(--t) var(--ease-out) both;
 }
 .settings.hidden { display: none; }
-@keyframes settings-in { from { opacity: 0; transform: translateY(6px); } }
 .settings-inner { max-width: 720px; margin: 0 auto; padding: 8px 24px 56px; display: flex; flex-direction: column; gap: 20px; }
 .settings-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; padding: 6px 0 10px; background: linear-gradient(var(--bg) 80%, transparent); }
 .settings-head h1 { font-size: 20px; margin: 0; letter-spacing: -0.015em; flex: 1; }

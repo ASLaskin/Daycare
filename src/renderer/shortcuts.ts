@@ -7,7 +7,7 @@ import { api } from "./api.ts"
 import { closeActiveMaster } from "./focus.ts"
 import { bindings, IS_MAC, keyCapture, pressOf } from "./keymap.ts"
 import { newSession } from "./new-session.ts"
-import { closeSettings, isSettingsOpen, toggleSettings } from "./settings-view.ts"
+import { isSettingsOpen, toggleSettings } from "./settings-view.ts"
 import { toggleSidebar } from "./sidebar-collapse.ts"
 import { closeSheet, isSheetOpen, submitSheet } from "./sheet.ts"
 import { toggleRailTab } from "./side-rail/rail.ts"
@@ -28,7 +28,7 @@ const dismiss = (fallback: () => void) => {
     return
   }
   if (isSettingsOpen()) {
-    closeSettings()
+    toggleSettings()
     return
   }
   fallback()
