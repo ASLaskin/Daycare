@@ -378,6 +378,8 @@ export const PairingInfo = Schema.Struct({
   certExpiresAt: Schema.NullOr(Schema.Number),
   // APNs settings missing from gateway.json
   apnsMissing: Schema.Array(Schema.String),
+  // Alerts and Live Activity pushes, switched off from the Mac
+  pushes: Schema.Boolean,
   error: Schema.NullOr(Schema.String),
 })
 export type PairingInfo = typeof PairingInfo.Type

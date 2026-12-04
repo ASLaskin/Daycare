@@ -8,14 +8,14 @@ import WidgetKit
 struct DaycareLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: DaycareActivityAttributes.self) { context in
-      LockScreenActivity(state: context.state)
+      LockScreenActivity(state: context.state, stale: context.isStale)
         .padding()
         .activityBackgroundTint(Color.black.opacity(0.6))
         .activitySystemActionForegroundColor(.white)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Text(ActivityText.running(context.state))
+          Text(context.isStale ? "Mac not responding" : ActivityText.running(context.state))
             .font(.headline)
         }
         DynamicIslandExpandedRegion(.trailing) {
@@ -40,11 +40,12 @@ struct DaycareLiveActivity: Widget {
 
 struct LockScreenActivity: View {
   let state: DaycareKit.ActivityState
+  let stale: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(ActivityText.running(state))
+        Text(stale ? "Mac not responding" : ActivityText.running(state))
           .font(.headline)
         Spacer()
         Text(ActivityText.battery(state))
@@ -58,6 +59,7 @@ struct LockScreenActivity: View {
       WorkerList(workers: state.running)
     }
     .foregroundStyle(.white)
+    .opacity(stale ? 0.6 : 1)
   }
 }
 

@@ -289,6 +289,13 @@ export const loadKeepAwake = (db: Database): KeepAwake | null => {
 
 export const saveKeepAwake = (db: Database, mode: KeepAwake) => writeConfig(db, KEEP_AWAKE, mode)
 
+const PHONE_PUSHES = "phone_pushes"
+
+// On until turned off from the Mac
+export const loadPhonePushes = (db: Database): boolean => readConfig(db, PHONE_PUSHES) !== false
+
+export const savePhonePushes = (db: Database, enabled: boolean) => writeConfig(db, PHONE_PUSHES, enabled)
+
 const CATALOG = "catalog"
 
 const decodeCatalog = Schema.decodeUnknownResult(DesktopCatalog)

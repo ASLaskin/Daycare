@@ -29,8 +29,12 @@ const certText = (info: PairingInfo) =>
     ? "No certificate yet"
     : `Certificate valid until ${new Date(info.certExpiresAt).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}`
 
-const pushText = (info: PairingInfo) =>
-  info.apnsMissing.length ? `Push notifications are off. Missing from gateway.json: ${info.apnsMissing.join(", ")}` : "Push notifications on"
+const pushText = (info: PairingInfo) => {
+  if (info.apnsMissing.length) {
+    return `Push notifications are unavailable. Missing from gateway.json: ${info.apnsMissing.join(", ")}`
+  }
+  return info.pushes ? "Push notifications on" : "Push notifications off"
+}
 
 const run = async (action: () => Promise<PairingInfo>) => {
   busy = true
@@ -83,7 +87,7 @@ const rotateActions = () => {
         confirming = true
         render()
       }),
-      el("span", "hint", "Paired phones are disconnected and must scan the new code."),
+      el("span", "hint", "Paired phones are disconnected, stop getting notifications, and must scan the new code."),
     )
     return actions
   }
@@ -95,6 +99,25 @@ const rotateActions = () => {
     }),
   )
   return actions
+}
+
+// Switch for alerts and the Live Activity
+const pushesCard = (info: PairingInfo) => {
+  const row = el("label", "toggle-row")
+  const text = el("div")
+  text.append(
+    el("div", "toggle-label", "Phone notifications"),
+    el("div", "hint", "Alerts and the Live Activity on paired phones. Daycare keeps running in the background after you quit, so turn this off to stop them. Off also ends any Live Activity showing now."),
+  )
+  const toggle = el("input", "switch")
+  toggle.type = "checkbox"
+  toggle.checked = info.pushes
+  toggle.disabled = busy
+  toggle.onchange = () => void run(() => api.phoneSetPushes(toggle.checked))
+  row.append(text, toggle)
+  const card = el("div", "card")
+  card.append(row)
+  return card
 }
 
 const pairedCard = (info: PairingInfo) => {
@@ -128,7 +151,7 @@ const render = () => {
       return
     }
     case "ready":
-      host().replaceChildren(view.status ? pairedCard(view.status) : setupCard())
+      host().replaceChildren(...(view.status ? [pairedCard(view.status), pushesCard(view.status)] : [setupCard()]))
       return
   }
 }

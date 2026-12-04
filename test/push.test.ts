@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { makeHub } from "../src/coordinator/hub.ts"
 import type { ProviderUpdate } from "../src/coordinator/provider.ts"
-import { activityState, COALESCE_MS, IDLE_END_MS, makeActivityPusher, type ActivityEvent } from "../src/coordinator/push/activity.ts"
+import { activityState, COALESCE_MS, HEARTBEAT_MS, IDLE_END_MS, makeActivityPusher, type ActivityEvent } from "../src/coordinator/push/activity.ts"
 import { BATTERY_THRESHOLDS, makeAlerts } from "../src/coordinator/push/alerts.ts"
 import { apnsHeaders, JWT_REFRESH_MS, makeApns, makeJwt, type Transport } from "../src/coordinator/push/apns.ts"
 import { apnsSettings, type ApnsSettings } from "../src/coordinator/push/apnsConfig.ts"
@@ -203,7 +203,7 @@ describe("Live Activity", () => {
 
   test("payloads for start, update and end", () => {
     const state = activityState({ sessions: [running("m", "Ada")], approvals: 0, power: power(null), since: new Map() }, 5000)
-    expect(activityPayload("update", state, 9000, null)).toEqual({ aps: { timestamp: 9, event: "update", "content-state": state } })
+    expect(activityPayload("update", state, 9000, null)).toEqual({ aps: { timestamp: 9, event: "update", "content-state": state, "stale-date": 909 } })
     expect(activityPayload("end", state, 9000, null)).toEqual({ aps: { timestamp: 9, event: "end", "content-state": state, "dismissal-date": 9 } })
     expect(activityPayload("start", state, 9000, { host: "mac.ts.net" })).toMatchObject({
       aps: { event: "start", "attributes-type": "DaycareActivityAttributes", attributes: { host: "mac.ts.net" }, alert: { title: "Agents running" } },
@@ -261,6 +261,38 @@ describe("Live Activity", () => {
     advance(IDLE_END_MS)
     expect(out.at(-1)?.[0]).toBe("end")
   })
+
+  test("a showing activity is resent every heartbeat until stopped", () => {
+    let now = 0
+    const timers: Array<{ at: number; f: () => void; live: boolean }> = []
+    const clock = {
+      now: () => now,
+      setTimeout: (f: () => void, ms: number) => {
+        const t = { at: now + ms, f, live: true }
+        timers.push(t)
+        return t as unknown as ReturnType<typeof setTimeout>
+      },
+      clearTimeout: (t: ReturnType<typeof setTimeout>) => {
+        ;(t as unknown as { live: boolean }).live = false
+      },
+    }
+    const advance = (ms: number) => {
+      now += ms
+      timers.filter((t) => t.live && t.at <= now).forEach((t) => {
+        t.live = false
+        t.f()
+      })
+    }
+    const out: Array<[ActivityEvent, 5 | 10]> = []
+    const pusher = makeActivityPusher((event, _state, priority) => out.push([event, priority]), clock)
+    pusher.update({ running: [], runningCount: 1, approvals: 0, batteryPercent: null, charging: false, keepAwake: false, updatedAt: 0 })
+    advance(HEARTBEAT_MS)
+    advance(HEARTBEAT_MS)
+    expect(out).toEqual([["start", 10], ["update", 5], ["update", 5]])
+    pusher.stop()
+    advance(HEARTBEAT_MS)
+    expect(out).toHaveLength(3)
+  })
 })
 
 describe("push delivery", () => {
@@ -302,6 +334,38 @@ describe("push delivery", () => {
     push.configure(null)
     expect(push.enabled()).toBe(false)
     push.stop()
+    await hub.shutdown()
+    db.remove()
+  })
+
+  test("turning pushes off ends Live Activities and stops alerts", async () => {
+    const db = tempDb()
+    const conn = db.open()
+    createSession(conn, sample("s", "claude", "idle"))
+    let update: (u: ProviderUpdate) => void = () => {}
+    const hub = makeHub(conn, (_s, u) => {
+      update = u
+      return { input: async () => {}, interrupt: () => {}, answer: () => true, close: async () => {} }
+    })
+    const devices = makeDevices(conn)
+    devices.register({ device: asDeviceId("a"), apnsToken: asApnsToken("aaaa"), environment: "development", pushToStart: null, kinds: ["master-done"] })
+    devices.setActivity(asDeviceId("a"), asActivityId("act"), asApnsToken("acttoken"))
+    const { sent, transport } = fakeTransport(() => ({ status: 200, reason: null }))
+    const push = makePush({ hub, devices, transport })
+    push.configure(settings)
+    const turnEnd = { kind: "turn-end" as const, isError: false, stopReason: null, costUsd: 0, contextTokens: 0, numTurns: null, durationMs: null, text: "ok" }
+
+    push.setEnabled(false)
+    await Bun.sleep(10)
+    expect(sent.map((s) => [s.path, (s.body as { aps: { event: string } }).aps.event])).toEqual([["/3/device/acttoken", "end"]])
+    expect(devices.activities()).toEqual([])
+
+    hub.send(asSessionId("s"), { text: "go", images: [], files: [] })
+    update({ type: "event", event: turnEnd })
+    await Bun.sleep(10)
+    expect(sent).toHaveLength(1)
+
+    await push.stop()
     await hub.shutdown()
     db.remove()
   })

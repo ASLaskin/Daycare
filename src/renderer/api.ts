@@ -91,6 +91,7 @@ export const api = {
   phonePairing: ask("phone:pairing"),
   phoneRotate: ask("phone:rotate"),
   phoneSetup: ask("phone:setup"),
+  phoneSetPushes: call("phone:pushes"),
 
   listSkills: ask("skills:list"),
   setSkillState: (id: SkillId, state: SkillState) => bridge.invoke("skills:set", { id, state }),

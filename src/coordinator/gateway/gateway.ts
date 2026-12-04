@@ -7,6 +7,7 @@ import type { Hub } from "../hub.ts"
 import { apnsSettings } from "../push/apnsConfig.ts"
 import { makeDevices } from "../push/devices.ts"
 import type { Push } from "../push/push.ts"
+import { loadPhonePushes, savePhonePushes } from "../store.ts"
 import { makeAuth } from "./auth.ts"
 import { makeCommands } from "./commands.ts"
 import { type GatewayConfig, ensureConfig, loadConfig, rotateToken } from "./config.ts"
@@ -199,6 +200,7 @@ export const makeGateway = (deps: GatewayDeps) => {
       url: self ? pairingUrl(self.host, c.port, c.token) : null,
       certExpiresAt: tls?.expiresAt ?? null,
       apnsMissing: missing,
+      pushes: loadPhonePushes(db),
       error,
     }
   }
@@ -206,6 +208,7 @@ export const makeGateway = (deps: GatewayDeps) => {
   return {
     // Starts only once the phone was set up
     start: () => {
+      push().setEnabled(loadPhonePushes(db))
       try {
         const loaded = loadConfig(dir)
         if (loaded) {
@@ -233,6 +236,14 @@ export const makeGateway = (deps: GatewayDeps) => {
       }
       config = rotateToken(dir)
       closeAll(CloseCode.unauthorized, "pairing code changed")
+      void push().endActivities()
+      devices.clear()
+      return info()
+    },
+
+    setPushes: (enabled: boolean): PairingInfo => {
+      savePhonePushes(db, enabled)
+      push().setEnabled(enabled)
       return info()
     },
 
@@ -242,7 +253,7 @@ export const makeGateway = (deps: GatewayDeps) => {
         clearTimeout(timer)
       }
       unbind(CloseCode.stopping, "coordinator stopping")
-      push().stop()
+      return push().stop()
     },
 
     // Waits for the pending bind attempt; tests only

@@ -84,7 +84,7 @@ const main = async () => {
   const stop = () => {
     stopped ??= (async () => {
       battery?.stop()
-      gateway?.stop()
+      await gateway?.stop()
       transport.close()
       await hub?.shutdown()
       await server.close()

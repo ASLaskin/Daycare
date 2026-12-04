@@ -81,6 +81,7 @@ export const Invoke = {
   "phone:pairing": None,
   "phone:rotate": None,
   "phone:setup": None,
+  "phone:pushes": Schema.Boolean,
 
   "skills:list": None,
   "skills:set": SetSkillState,
@@ -168,6 +169,7 @@ export interface InvokeResult {
   "phone:pairing": PairingStatus
   "phone:rotate": PairingInfo
   "phone:setup": PairingInfo
+  "phone:pushes": PairingInfo
 
   "skills:list": SkillsListing
   "skills:set": SkillsListing

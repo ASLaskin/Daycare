@@ -8,6 +8,9 @@ import type { PowerState } from "../../shared/power.ts"
 export const MAX_RUNNING = 4
 export const COALESCE_MS = 15_000
 export const IDLE_END_MS = 10 * 60_000
+// Resend while showing so the phone can tell the Mac went away
+export const HEARTBEAT_MS = 5 * 60_000
+export const STALE_MS = 15 * 60_000
 
 export type ActivityEvent = "start" | "update" | "end"
 
@@ -50,13 +53,14 @@ export interface Clock {
 
 const realClock: Clock = { now: Date.now, setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) }
 
-// At most one low priority update per 15 s; approval changes go at once
+// At most one low priority update per 15 s; approval changes go at once; heartbeat while showing
 export const makeActivityPusher = (sink: ActivitySink, clock: Clock = realClock) => {
   let sent: ActivityState | null = null
   let sentAt = 0
   let pending: ActivityState | null = null
   let flush: ReturnType<typeof setTimeout> | null = null
   let idle: ReturnType<typeof setTimeout> | null = null
+  let heartbeat: ReturnType<typeof setTimeout> | null = null
   // An activity is believed to be showing
   let active = false
 
@@ -67,11 +71,22 @@ export const makeActivityPusher = (sink: ActivitySink, clock: Clock = realClock)
     return null
   }
 
+  const beat = () => {
+    heartbeat = null
+    if (active && sent) {
+      emit("update", { ...sent, updatedAt: clock.now() / 1000 }, 5)
+    }
+  }
+
   const emit = (event: ActivityEvent, state: ActivityState, priority: 5 | 10) => {
     flush = cancel(flush)
+    heartbeat = cancel(heartbeat)
     pending = null
     sent = state
     sentAt = clock.now()
+    if (event !== "end") {
+      heartbeat = clock.setTimeout(beat, HEARTBEAT_MS)
+    }
     sink(event, state, priority)
   }
 
@@ -120,9 +135,14 @@ export const makeActivityPusher = (sink: ActivitySink, clock: Clock = realClock)
       active = true
     },
 
+    // Forgets the showing activity and cancels timers
     stop: () => {
       flush = cancel(flush)
       idle = cancel(idle)
+      heartbeat = cancel(heartbeat)
+      active = false
+      sent = null
+      pending = null
     },
   }
 }

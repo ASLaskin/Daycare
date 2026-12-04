@@ -6,13 +6,15 @@ import type { Json } from "../../shared/json.ts"
 import type { ActivityAttributes, ActivityState, ApnsToken } from "../../shared/mobile.ts"
 import type { PowerState } from "../../shared/power.ts"
 import type { Hub } from "../hub.ts"
-import { activityState, type ActivityEvent, makeActivityPusher } from "./activity.ts"
+import { activityState, type ActivityEvent, makeActivityPusher, STALE_MS } from "./activity.ts"
 import { type Alert, makeAlerts } from "./alerts.ts"
 import { type ApnsRequest, deadToken, makeApns, type Transport } from "./apns.ts"
 import type { ApnsSettings } from "./apnsConfig.ts"
 import type { Device, Devices } from "./devices.ts"
 
 export const ATTRIBUTES_TYPE = "DaycareActivityAttributes"
+// Longest shutdown waits for end pushes
+const END_WAIT_MS = 3000
 
 export interface PushDeps {
   readonly hub: Pick<Hub, "observe" | "state">
@@ -27,15 +29,17 @@ const settingsKey = (s: ApnsSettings) => JSON.stringify([s.keyId, s.teamId, s.bu
 export const activityPayload = (event: ActivityEvent, state: ActivityState, nowMs: number, attributes: ActivityAttributes | null): Json => {
   const timestamp = Math.floor(nowMs / 1000)
   const base = { timestamp, event, "content-state": state }
+  const stale = { "stale-date": timestamp + STALE_MS / 1000 }
   switch (event) {
     case "update":
-      return { aps: base }
+      return { aps: { ...base, ...stale } }
     case "end":
       return { aps: { ...base, "dismissal-date": timestamp } }
     case "start":
       return {
         aps: {
           ...base,
+          ...stale,
           "attributes-type": ATTRIBUTES_TYPE,
           attributes: attributes ?? { host: "" },
           alert: { title: "Agents running", body: `${state.runningCount} running on the Mac` },
@@ -48,6 +52,7 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
   let apns: ReturnType<typeof makeApns> | null = null
   let key: string | null = null
   let host: string | null = null
+  let enabled = true
   const initial = hub.state()
   const sessions = new Map<SessionId, LiveSession>(initial.sessions.map((s) => [s.id, s]))
   const approvals = new Set(initial.approvals.map((a) => `${a.session} ${a.request}`))
@@ -55,11 +60,11 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
   // Epoch seconds each running turn started
   const since = new Map<SessionId, number>()
 
-  const deliver = (req: ApnsRequest) => {
+  const deliver = (req: ApnsRequest): Promise<void> => {
     if (!apns) {
-      return
+      return Promise.resolve()
     }
-    apns.send(req).then(
+    return apns.send(req).then(
       (r) => {
         if (deadToken(r)) {
           devices.dropToken(req.token)
@@ -83,19 +88,25 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
   const live = (token: ApnsToken, device: Device | undefined, payload: Json, priority: 5 | 10) =>
     deliver({ token, environment: device?.environment ?? "development", type: "liveactivity", payload, priority })
 
-  const pusher = makeActivityPusher((event, state, priority) => {
+  const sendActivity = (event: ActivityEvent, state: ActivityState, priority: 5 | 10): ReadonlyArray<Promise<void>> => {
     const list = devices.list()
     const byDevice = new Map(list.map((d) => [d.device, d]))
     const tokens = devices.activities()
     const withActivity = new Set(tokens.map((t) => t.device))
     const body = (e: ActivityEvent) => activityPayload(e, state, now(), host ? { host } : null)
-    tokens.forEach((t) => live(t.token, byDevice.get(t.device), body(event === "start" ? "update" : event), priority))
-    if (event === "start" && host) {
-      list.filter((d) => d.pushToStart && !withActivity.has(d.device)).forEach((d) => live(d.pushToStart!, d, body("start"), 10))
-    }
+    const sent = tokens.map((t) => live(t.token, byDevice.get(t.device), body(event === "start" ? "update" : event), priority))
+    const started =
+      event === "start" && host
+        ? list.filter((d) => d.pushToStart && !withActivity.has(d.device)).map((d) => live(d.pushToStart!, d, body("start"), 10))
+        : []
     if (event === "end") {
       tokens.forEach((t) => devices.endActivity(t.activity))
     }
+    return [...sent, ...started]
+  }
+
+  const pusher = makeActivityPusher((event, state, priority) => {
+    sendActivity(event, state, priority)
   })
 
   const alerts = makeAlerts((id) => sessions.get(id))
@@ -137,9 +148,17 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
     }
   }
 
+  const currentState = () => activityState({ sessions: [...sessions.values()], approvals: approvals.size, power, since }, now())
+
+  // Ends every Live Activity the phones registered
+  const endActivities = () => {
+    pusher.stop()
+    return Promise.all(sendActivity("end", currentState(), 10)).then(() => undefined)
+  }
+
   hub.observe((_, event) => {
     const changed = apply(event)
-    if (!apns) {
+    if (!apns || !enabled) {
       return
     }
     alerts(event).forEach(alert)
@@ -149,7 +168,7 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
     if (devices.activities().length) {
       pusher.activated()
     }
-    pusher.update(activityState({ sessions: [...sessions.values()], approvals: approvals.size, power, since }, now()))
+    pusher.update(currentState())
   })
 
   return {
@@ -170,7 +189,27 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
 
     enabled: () => apns !== null,
 
-    stop: () => pusher.stop(),
+    // Off ends any showing Live Activity
+    setEnabled: (on: boolean) => {
+      if (on === enabled) {
+        return
+      }
+      enabled = on
+      if (!on) {
+        void endActivities()
+      }
+    },
+
+    endActivities,
+
+    // Ends Live Activities, waiting a moment for APNs
+    stop: () => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const timeout = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, END_WAIT_MS)
+      })
+      return Promise.race([endActivities(), timeout]).finally(() => clearTimeout(timer))
+    },
   }
 }
 

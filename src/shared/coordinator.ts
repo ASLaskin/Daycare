@@ -158,6 +158,8 @@ export const PairingCommand = Schema.Struct({ method: Schema.Literal("pairing") 
 export const PairingRotateCommand = Schema.Struct({ method: Schema.Literal("pairing-rotate") })
 // Creates gateway.json and starts the gateway
 export const PairingSetupCommand = Schema.Struct({ method: Schema.Literal("pairing-setup") })
+// Turns phone pushes on or off; persisted
+export const PairingPushesCommand = Schema.Struct({ method: Schema.Literal("pairing-pushes"), enabled: Schema.Boolean })
 
 export const Command = Schema.Union([
   CreateCommand,
@@ -183,6 +185,7 @@ export const Command = Schema.Union([
   PairingCommand,
   PairingRotateCommand,
   PairingSetupCommand,
+  PairingPushesCommand,
 ])
 export type Command = typeof Command.Type
 

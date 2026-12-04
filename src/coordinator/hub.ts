@@ -672,6 +672,7 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
       case "pairing":
       case "pairing-rotate":
       case "pairing-setup":
+      case "pairing-pushes":
         throw new Error("pairing goes through the gateway")
     }
   }

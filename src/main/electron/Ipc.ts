@@ -127,6 +127,7 @@ export const Ipc = Layer.effectDiscard(
       "phone:pairing": () => phone.pairing,
       "phone:rotate": () => phone.rotate,
       "phone:setup": () => phone.setup,
+      "phone:pushes": (enabled) => phone.setPushes(enabled),
 
       "skills:list": () => withProjectDirs((dirs) => skills.list(dirs)),
       "skills:set": (input) => withProjectDirs((dirs) => skills.setState(input, dirs)),

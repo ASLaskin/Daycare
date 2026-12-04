@@ -26,6 +26,8 @@ export const pairingRoute =
         return g ? answer(g.rotate) : Promise.resolve({ error: "the phone gateway is starting" })
       case "pairing-setup":
         return g ? answer(g.setup) : Promise.resolve({ error: "the phone gateway is starting" })
+      case "pairing-pushes":
+        return g ? answer(() => g.setPushes(command.enabled)) : Promise.resolve({ error: "the phone gateway is starting" })
       default:
         return null
     }

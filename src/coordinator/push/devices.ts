@@ -55,6 +55,13 @@ export const makeDevices = (db: Database, now = Date.now) => ({
       .all()
       .map((r) => ({ device: r.device, apnsToken: r.apns_token, environment: r.environment, pushToStart: r.push_to_start, kinds: kindsOf(r.kinds) })),
 
+  // Every phone must register again
+  clear: () =>
+    db.transaction(() => {
+      db.query("DELETE FROM mobile_devices").run()
+      db.query("DELETE FROM mobile_activities").run()
+    })(),
+
   // APNs refused the token for good
   dropToken: (token: ApnsToken) => {
     db.query("DELETE FROM mobile_devices WHERE apns_token = $token").run({ token })
