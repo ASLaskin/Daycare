@@ -12,7 +12,7 @@ html, body {
   text-rendering: optimizeLegibility;
   overflow: hidden;
 }
-html { color-scheme: var(--scheme); background: var(--glass-bg); }
+html { color-scheme: var(--scheme); background: var(--root-bg); }
 html[data-font="inter"] body { font-feature-settings: "cv11", "ss03", "calt"; }
 
 /* Window colour shows until the theme applies */

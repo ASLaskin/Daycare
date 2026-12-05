@@ -13,7 +13,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 button:disabled { cursor: default; }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 1px; }
 
-.primary { background: var(--text); color: var(--bg); padding: 7px 14px; font-weight: 600; }
+.primary { background: var(--text); color: var(--bg-solid); padding: 7px 14px; font-weight: 600; }
 .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 82%, var(--accent)); }
 .primary:disabled { opacity: 0.4; }
 .primary.small { padding: 5px 11px; font-size: 12.5px; }

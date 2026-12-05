@@ -45,16 +45,16 @@
   min-height: 0;
   flex-direction: column;
   padding: 12px 10px 10px;
-  background: var(--glass-panel);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
 }
 .side-rail.open .sr-panel { display: flex; }
 
 .work { position: relative; container-type: size; }
-/* Covers the stage, so stays solid */
+/* Covers the stage; outside the glass scope, so solid */
 .side-rail.wide { position: absolute; inset: 0; z-index: 5; padding-left: var(--stage-gap); background: var(--bg); }
-.side-rail.wide .sr-panel { flex: 1; width: auto; max-width: none; animation: none; background: var(--panel); }
+.side-rail.wide .sr-panel { flex: 1; width: auto; max-width: none; animation: none; }
 .side-rail.wide .sr-handle { display: none; }
 
 .side-rail .sr-body { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 8px; }

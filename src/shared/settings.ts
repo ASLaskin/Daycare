@@ -29,6 +29,10 @@ export const RailTab = Schema.Literals(["skills", "attachments", "archived", "re
 export type RailTab = typeof RailTab.Type
 export const FeedTab = Schema.Literals(["reels", "shorts"])
 export type FeedTab = typeof FeedTab.Type
+export const WindowStyle = Schema.Literals(["uniform", "panels", "clear"])
+// macOS blur material behind a see through window
+export const WindowMaterial = Schema.Literals(["off", "under-window", "hud", "sidebar", "popover", "fullscreen-ui"])
+export type WindowMaterial = typeof WindowMaterial.Type
 export const Layout = Schema.Literals(["stack", "side", "columns", "grid"])
 export type Layout = typeof Layout.Type
 
@@ -70,8 +74,10 @@ export const Settings = Schema.Struct({
   monoFont: MonoFont,
   // Window background opacity, 1 is solid
   windowOpacity: Schema.Finite,
-  // Blurs what shows through a see through window
-  windowBlur: Schema.Boolean,
+  windowStyle: WindowStyle,
+  // How much panels stand out from the background, 0 to 0.6
+  windowTint: Schema.Finite,
+  windowMaterial: WindowMaterial,
   // Built in or custom theme id, or the draft
   theme: ThemeId,
   customThemes: CustomThemes,
@@ -130,7 +136,9 @@ export const baseSettings: Omit<Settings, "locations"> = {
   font: "system",
   monoFont: "system",
   windowOpacity: 1,
-  windowBlur: false,
+  windowStyle: "uniform",
+  windowTint: 0.15,
+  windowMaterial: "off",
   theme: GRAPHITE.id,
   customThemes: [],
   themeDraft: null,
@@ -150,9 +158,12 @@ export const baseSettings: Omit<Settings, "locations"> = {
   activeAccount: DEFAULT_ACCOUNT,
 }
 
-const MIN_WINDOW_OPACITY = 0.3
+const MIN_WINDOW_OPACITY = 0.1
+const MAX_WINDOW_TINT = 0.6
 
 export const windowOpacityOf = (s: Pick<Settings, "windowOpacity">) => Math.min(1, Math.max(MIN_WINDOW_OPACITY, s.windowOpacity))
+
+export const windowTintOf = (s: Pick<Settings, "windowTint">) => Math.min(MAX_WINDOW_TINT, Math.max(0, s.windowTint))
 
 // Defaults overlaid with each decodable field of raw
 export const mergeSettings = (defaults: Settings, raw: Json | undefined): Settings => {

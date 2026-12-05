@@ -267,18 +267,37 @@
 
             <div class="card">
               <div class="card-title">Window</div>
-              <div class="hint">Lower the background opacity to see the windows and desktop behind Daycare. Text and controls stay solid.</div>
-              <div class="slider-row">
-                <input type="range" id="set-window-opacity" class="range" min="30" max="100" step="1" aria-label="Background opacity" />
-                <span class="val" id="window-opacity-val"></span>
-              </div>
-              <label id="window-blur-row" class="toggle-row">
-                <div>
-                  <div class="toggle-label">Blur what is behind</div>
-                  <div class="hint">Frosts the see through background so text stays easy to read.</div>
+              <div class="hint">Lower the opacity to see the windows and desktop behind Daycare. Text and controls stay solid.</div>
+              <label class="slider-field">Opacity
+                <div class="slider-row">
+                  <input type="range" id="set-window-opacity" class="range" min="10" max="100" step="1" />
+                  <span class="val" id="window-opacity-val"></span>
                 </div>
-                <input type="checkbox" id="set-window-blur" class="switch" />
               </label>
+              <div id="window-glass-options" class="window-glass-options">
+                <div class="slider-field">Style
+                  <div id="window-style-picker" class="seg" role="group" aria-label="See through style"></div>
+                  <div id="window-style-hint" class="hint"></div>
+                </div>
+                <label class="slider-field">Panel tint
+                  <div class="slider-row">
+                    <input type="range" id="set-window-tint" class="range" min="0" max="60" step="1" />
+                    <span class="val" id="window-tint-val"></span>
+                  </div>
+                </label>
+                <div class="field-grid two plain">
+                  <label>Blur behind
+                    <select id="set-window-material">
+                      <option value="off">Off</option>
+                      <option value="under-window">Frosted</option>
+                      <option value="hud">Dark glass</option>
+                      <option value="sidebar">Sidebar</option>
+                      <option value="popover">Popover</option>
+                      <option value="fullscreen-ui">Full screen</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
             </div>
 
             <div class="card">

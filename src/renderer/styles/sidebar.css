@@ -1,8 +1,10 @@
 /* Sidebar, master list, avatars, and rename input. */
 
+/* Above the main area so its popovers overlap the panes */
 .sidebar {
   position: relative;
-  background: var(--glass-panel);
+  z-index: 6;
+  background: var(--panel);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;

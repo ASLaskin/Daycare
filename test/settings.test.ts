@@ -71,7 +71,7 @@ describe("SettingsStore", () => {
 
 describe("windowOpacityOf", () => {
   test("keeps the window from going fully see through or past solid", () => {
-    expect(windowOpacityOf({ windowOpacity: 0 })).toBe(0.3)
+    expect(windowOpacityOf({ windowOpacity: 0 })).toBe(0.1)
     expect(windowOpacityOf({ windowOpacity: 0.6 })).toBe(0.6)
     expect(windowOpacityOf({ windowOpacity: 4 })).toBe(1)
   })
