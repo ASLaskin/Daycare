@@ -53,6 +53,8 @@ export interface HubOptions {
   readonly assertion?: Assertion
   // Why keep awake cannot work on this platform
   readonly powerUnsupported?: string
+  // Drops files kept for a removed session
+  readonly onRemoved?: (id: SessionId) => void
 }
 
 // What one user turn carries
@@ -629,6 +631,7 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
             store.deleteSession(db, id)
             sessions.delete(id)
             media.forget(id)
+            options.onRemoved?.(id)
             broadcast({ kind: "removed", session: id, parentId })
             setGroups(ungroupSession(groups, id))
           })

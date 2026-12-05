@@ -11,6 +11,12 @@
   --scrim: color-mix(in srgb, var(--overlay) 62%, transparent);
   --shadow: #000000;
 
+  /* Large surfaces at the window opacity setting */
+  --window-opacity: 1;
+  --glass-bg: color-mix(in srgb, var(--bg) calc(var(--window-opacity) * 100%), transparent);
+  --glass-panel: color-mix(in srgb, var(--panel) calc(var(--window-opacity) * 100%), transparent);
+  --glass-panel-2: color-mix(in srgb, var(--panel-2) calc(var(--window-opacity) * 100%), transparent);
+
   --text: #e9ebee;
   --muted: #8f96a0;
   --faint: #5d646e;

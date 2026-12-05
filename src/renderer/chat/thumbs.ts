@@ -5,8 +5,9 @@ import { el } from "../dom.ts"
 import { button } from "./controls.ts"
 import { openLightbox } from "./lightbox.ts"
 
-export const thumb = (image: ChatImage, label: string) => {
-  const src = imageDataUrl(image)
+export const thumb = (image: ChatImage, label: string) => srcThumb(imageDataUrl(image), label)
+
+export const srcThumb = (src: string, label: string) => {
   const b = button("chat-thumb")
   b.title = label
   b.setAttribute("aria-label", label)

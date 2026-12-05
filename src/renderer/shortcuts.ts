@@ -7,7 +7,7 @@ import { api } from "./api.ts"
 import { closeActiveMaster } from "./focus.ts"
 import { bindings, IS_MAC, keyCapture, pressOf } from "./keymap.ts"
 import { newSession } from "./new-session.ts"
-import { isSettingsOpen, toggleSettings } from "./settings-view.ts"
+import { backOutOfSettings, isSettingsOpen, toggleSettings } from "./settings-view.ts"
 import { toggleSidebar } from "./sidebar-collapse.ts"
 import { closeSheet, isSheetOpen, submitSheet } from "./sheet.ts"
 import { toggleRailTab } from "./side-rail/rail.ts"
@@ -70,6 +70,10 @@ const onKey = (e: KeyboardEvent) => {
     return
   }
   if (e.key === "Escape") {
+    if (isSettingsOpen() && !isSheetOpen()) {
+      backOutOfSettings()
+      return
+    }
     dismiss(unzoom)
     return
   }

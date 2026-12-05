@@ -3,12 +3,13 @@
 import { app, BrowserWindow } from "electron"
 import { Context, Effect, Layer, Stream } from "effect"
 import path from "node:path"
-import type { Settings } from "../../shared/settings.ts"
-import { activeTheme } from "../../shared/theme/themes.ts"
+import { type Settings, windowOpacityOf } from "../../shared/settings.ts"
 import { AppPaths } from "../AppPaths.ts"
 import { SettingsStore } from "../settings/SettingsStore.ts"
 
-const background = (s: Settings) => activeTheme(s).palette.bg
+type Vibrancy = "under-window" | null
+
+const vibrancyOf = (s: Settings): Vibrancy => (s.windowBlur && windowOpacityOf(s) < 1 ? "under-window" : null)
 
 export class MainWindow extends Context.Service<MainWindow, { readonly win: BrowserWindow }>()("daycare/MainWindow") {
   static readonly layer = Layer.effect(
@@ -26,7 +27,12 @@ export class MainWindow extends Context.Service<MainWindow, { readonly win: Brow
               height: 1000,
               minWidth: 900,
               minHeight: 600,
-              backgroundColor: background(initial),
+              // The page paints the theme background at the chosen opacity
+              transparent: true,
+              backgroundColor: "#00000000",
+              ...(vibrancyOf(initial) ? { vibrancy: "under-window" as const } : {}),
+              visualEffectState: "active",
+              show: false,
               titleBarStyle: "hiddenInset",
               webPreferences: {
                 preload: path.join(appRoot, "dist", "preload.js"),
@@ -44,15 +50,20 @@ export class MainWindow extends Context.Service<MainWindow, { readonly win: Brow
             }
           }),
       )
-      // Window colour follows the theme
+      win.once("ready-to-show", () => win.show())
+      // Blur follows the window settings
       yield* settings.changes.pipe(
         Effect.flatMap((changes) =>
-          Stream.runForEach(changes, (s) =>
-            Effect.sync(() => {
-              if (!win.isDestroyed()) {
-                win.setBackgroundColor(background(s))
-              }
-            }),
+          changes.pipe(
+            Stream.map(vibrancyOf),
+            Stream.changesWith((a, b) => a === b),
+            Stream.runForEach((vibrancy) =>
+              Effect.sync(() => {
+                if (!win.isDestroyed()) {
+                  win.setVibrancy(vibrancy)
+                }
+              }),
+            ),
           ),
         ),
         Effect.forkScoped,

@@ -3,23 +3,38 @@
 .settings {
   position: absolute;
   inset: var(--toolbar-h) 0 0 0;
-  background: var(--bg);
-  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 220px 1fr;
   z-index: 5;
 }
 .settings.hidden { display: none; }
-.settings-inner { max-width: 720px; margin: 0 auto; padding: 8px 24px 56px; display: flex; flex-direction: column; gap: 20px; }
-.settings-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; padding: 6px 0 10px; background: linear-gradient(var(--bg) 80%, transparent); }
-.settings-head h1 { font-size: 20px; margin: 0; letter-spacing: -0.015em; flex: 1; }
-.settings-tabs { display: inline-flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 2px; }
-.settings-tabs button { background: transparent; color: var(--muted); padding: 4px 12px; border-radius: var(--r-sm); font-size: 12.5px; }
-.settings-tabs button:hover { color: var(--text); }
-.settings-tabs button.active { background: var(--panel-3); color: var(--text); box-shadow: 0 1px 2px color-mix(in srgb, var(--shadow) 30%, transparent); }
+body.settings-open .work { visibility: hidden; }
+
+.settings-nav { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 8px 12px 14px; border-right: 1px solid var(--line); }
+.settings-search { width: 100%; padding: 6px 10px; font-size: 12.5px; background: var(--glass-panel); }
+.settings-tabs, .settings-results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.settings-tabs button, .settings-result { background: transparent; color: var(--muted); padding: 7px 10px; border-radius: var(--r-sm); font-size: 13px; text-align: left; }
+.settings-tabs button:hover, .settings-result:hover { background: var(--panel-2); color: var(--text); }
+.settings-tabs button.active, .settings-result.active { background: var(--panel-3); color: var(--text); }
+.settings-result { display: flex; flex-direction: column; gap: 1px; }
+.settings-result-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-result-panel { font-size: 11px; color: var(--faint); }
+.settings-no-results { padding: 7px 10px; color: var(--faint); font-size: 12.5px; }
+.settings-done { align-self: flex-start; }
+
+.settings-scroll { min-height: 0; overflow-y: auto; }
+.settings-inner { max-width: 720px; margin: 0 auto; padding: 8px 24px 56px; display: flex; flex-direction: column; gap: 16px; }
+.settings-heading { font-size: 20px; margin: 4px 0 0; letter-spacing: -0.015em; }
+.settings-hit { animation: settings-hit 1.6s var(--ease) both; }
+@keyframes settings-hit {
+  0%, 40% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); border-radius: var(--r); }
+  100% { box-shadow: 0 0 0 2px transparent; border-radius: var(--r); }
+}
 .settings-panel { display: flex; flex-direction: column; gap: 16px; animation: fade var(--t) var(--ease) both; }
 .settings-panel.hidden { display: none; }
 
 .card {
-  background: var(--panel);
+  background: var(--glass-panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   padding: 16px;
@@ -29,7 +44,7 @@
 }
 .card.highlight {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), var(--panel);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), var(--glass-panel);
 }
 .card-title { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; }
 .card-title + .hint { margin-top: -6px; }

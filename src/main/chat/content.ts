@@ -1,6 +1,8 @@
 // Pure helpers over stream-json content.
 
+import { Schema } from "effect"
 import path from "node:path"
+import { asBase64, type ChatImage, ImageMediaType } from "../../shared/images.ts"
 import { arr, at, type Json, type JsonObject, num, obj, str } from "../../shared/json.ts"
 
 const TEXT_MAX = 20000 // per tool result
@@ -31,6 +33,20 @@ export const flatten = (content: Json | undefined): string => {
       .join("\n"),
   )
 }
+
+const isMediaType = Schema.is(ImageMediaType)
+
+// Inline base64 images in a tool result
+export const imagesOf = (content: Json | undefined): ReadonlyArray<ChatImage> =>
+  arr(content).flatMap((p) => {
+    const source = obj(at(p, "source"))
+    const mediaType = str(source?.["media_type"])
+    const data = str(source?.["data"])
+    if (str(at(p, "type")) !== "image" || source?.["type"] !== "base64" || !data || !mediaType || !isMediaType(mediaType)) {
+      return []
+    }
+    return [{ mediaType, data: asBase64(data) }]
+  })
 
 export const structuredOf = (v: Json | undefined): Json | null => {
   if (v === undefined) {

@@ -12,9 +12,9 @@ import { renderTasks, task } from "./tasks.ts"
 import { textDelta, textFinal } from "./text.ts"
 import { sentFiles } from "./file-chips.ts"
 import { sentThumbs } from "./thumbs.ts"
-import { settleThinking, thinking } from "./thinking.ts"
+import { thinking } from "./thinking.ts"
 import { toolEnd, toolStart } from "./tools.ts"
-import { clearEmpty, closeTurn, notice } from "./turn.ts"
+import { clearEmpty, closeTurn, notice, settleThinking } from "./turn.ts"
 import type { ChatSession } from "./types.ts"
 
 // total_cost_usd is a running total
@@ -123,7 +123,7 @@ const rateLimit = (s: ChatSession, ev: ChatEventOf<"rate-limit">) => {
 const interrupted = (s: ChatSession, ev: ChatEventOf<"interrupted">) => {
   ;[...s.tools]
     .filter(([, card]) => !card.done)
-    .forEach(([toolUseId]) => toolEnd(s, { kind: "tool-end", toolUseId, isError: true, content: "interrupted", structured: null }))
+    .forEach(([toolUseId]) => toolEnd(s, { kind: "tool-end", toolUseId, isError: true, content: "interrupted", structured: null, images: [] }))
   notice(s, "error", `Interrupted: ${ev.reason}.`)
   closeTurn(s)
   setRunning(s, false)

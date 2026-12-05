@@ -64,6 +64,7 @@ const toolEnd = (id: string, isError: boolean, content: string): ChatEvent => ({
   isError,
   content,
   structured: null,
+  images: [],
 })
 
 const started = (item: Item): ReadonlyArray<ChatEvent> => {

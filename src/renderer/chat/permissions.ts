@@ -13,7 +13,7 @@ import { buildPlan } from "./perm-plan.ts"
 import { buildSpawn } from "./perm-spawn.ts"
 import type { Answer, CardParts, PermissionEvent } from "./perm-types.ts"
 import { stick } from "./scroll.ts"
-import { settleThinking } from "./thinking.ts"
+import { settleThinking } from "./turn.ts"
 import { ensureTurn, errorText, notice } from "./turn.ts"
 import type { ChatSession, Perm } from "./types.ts"
 

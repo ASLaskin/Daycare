@@ -60,7 +60,7 @@ test("evicts oldest whole entries across the limit", () => {
 
 test("an oversized entry becomes a decodable oversized event", () => {
   const { conn } = setup()
-  const original: ChatEvent = { kind: "tool-end", toolUseId: asToolUseId("t"), isError: false, content: "🦀".repeat(512 * 1024), structured: null }
+  const original: ChatEvent = { kind: "tool-end", toolUseId: asToolUseId("t"), isError: false, content: "🦀".repeat(512 * 1024), structured: null, images: [] }
   record(conn, id, 1, original)
   accounted(conn)
   const [entry] = events(conn).events

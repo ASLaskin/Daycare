@@ -14,6 +14,7 @@ import { saveSettings, settings } from "./store.ts"
 export const renderGeneral = () => {
   const s = settings()
   input("set-ask").checked = s.askOnNew
+  select("set-new-mode").value = s.newMasterMode ? "master" : "chat"
   input("set-random-names").checked = s.randomNames
   input("set-done-sounds").checked = s.doneSounds
   input("set-keep-awake-lid").checked = s.keepAwakeLidClosed
@@ -40,6 +41,7 @@ export const renderGeneral = () => {
 export const wireGeneral = () => {
   wireLocations()
   onToggle("set-ask", (askOnNew) => saveSettings({ askOnNew }))
+  onSelect("set-new-mode", (v) => saveSettings({ newMasterMode: v === "master" }))
   onToggle("set-random-names", (randomNames) => saveSettings({ randomNames }))
   onToggle("set-confirm-subagents", (confirmSubagents) => saveSettings({ confirmSubagents }))
   onToggle("set-code-mode", (codeMode) => saveSettings({ codeMode }))

@@ -40,7 +40,7 @@ describe("candidates", () => {
     const start: ChatEvent = { kind: "tool-start", toolUseId: asToolUseId("t"), name: "Bash", title: "", input: { command: "ffmpeg -i in.mov out/clip.mp4 && cat notes.txt" }, parentToolUseId: null }
     expect(candidatesOf(start)).toEqual(["out/clip.mp4", "in.mov"])
     expect(candidatesOf({ kind: "text", block: "b", text: "Saved `/tmp/a.png` and /tmp/b.txt" })).toEqual(["/tmp/a.png"])
-    expect(candidatesOf({ kind: "tool-end", toolUseId: asToolUseId("t"), isError: false, content: "wrote ./shot.jpg", structured: null })).toEqual(["./shot.jpg"])
+    expect(candidatesOf({ kind: "tool-end", toolUseId: asToolUseId("t"), isError: false, content: "wrote ./shot.jpg", structured: null, images: [] })).toEqual(["./shot.jpg"])
   })
 })
 
@@ -52,7 +52,7 @@ describe("index", () => {
     const index = make()
     const file = path.join(cwd, "render.mp4")
     const start: ChatEvent = { kind: "tool-start", toolUseId: asToolUseId("w"), name: "Bash", title: "", input: { command: "render render.mp4" }, parentToolUseId: null }
-    const end: ChatEvent = { kind: "tool-end", toolUseId: asToolUseId("w"), isError: false, content: "", structured: null }
+    const end: ChatEvent = { kind: "tool-end", toolUseId: asToolUseId("w"), isError: false, content: "", structured: null, images: [] }
     expect(index.notice(id, 1, start)).toEqual([])
     write(file, MP4)
     expect(index.notice(id, 2, end).map((m) => [m.path, m.mimeType, m.kind, m.entry])).toEqual([[file, "video/mp4", "video", 2]])

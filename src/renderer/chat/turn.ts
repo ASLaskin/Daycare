@@ -22,11 +22,22 @@ export const ensureTurn = (s: ChatSession) => {
   return s.turn
 }
 
+// Stops the live thinking shimmer
+export const settleThinking = (s: ChatSession) => {
+  const b = s.liveThink
+  if (!b) {
+    return
+  }
+  b.el.classList.remove("live")
+  b.label.textContent = "Thought"
+  s.liveThink = null
+}
+
 export const closeTurn = (s: ChatSession) => {
+  settleThinking(s)
   ;[...s.blocks.values()].filter((b) => !b.final).forEach((b) => b.el.classList.remove("streaming"))
   s.turn = null
   s.blocks.clear()
-  s.liveThink = null
   s.epoch += 1
 }
 

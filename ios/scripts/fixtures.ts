@@ -80,6 +80,7 @@ const catalog = {
   effort: "high",
   chatModel: "sonnet",
   chatEffort: "low",
+  masterMode: false,
   permissionMode: "acceptEdits",
   models: [{ id: "opus", label: "Opus" }, { id: "sonnet", label: "Sonnet" }],
   efforts: [{ id: "low", label: "Low" }, { id: "high", label: "High" }],

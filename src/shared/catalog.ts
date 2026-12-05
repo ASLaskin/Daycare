@@ -23,6 +23,8 @@ export const Catalog = Schema.Struct({
   // Plain chat defaults; absent from catalogs stored before chat mode
   chatModel: Schema.optionalKey(Schema.String),
   chatEffort: Schema.optionalKey(Schema.String),
+  // New sessions start as masters; absent from older desktops
+  masterMode: Schema.optionalKey(Schema.Boolean),
   permissionMode: PermissionMode,
   models: Schema.Array(Choice),
   efforts: Schema.Array(Choice),
@@ -53,6 +55,7 @@ export const phoneCatalog = (c: DesktopCatalog): Catalog => ({
   effort: c.effort,
   ...(c.chatModel === undefined ? {} : { chatModel: c.chatModel }),
   ...(c.chatEffort === undefined ? {} : { chatEffort: c.chatEffort }),
+  ...(c.masterMode === undefined ? {} : { masterMode: c.masterMode }),
   permissionMode: c.permissionMode,
   models: c.models,
   efforts: c.efforts,

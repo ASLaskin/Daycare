@@ -1,5 +1,5 @@
 import { stick } from "./scroll.ts"
-import { settleThinking } from "./thinking.ts"
+import { settleThinking } from "./turn.ts"
 import type { ChatSession } from "./types.ts"
 
 export const setRunning = (s: ChatSession, on: boolean) => {

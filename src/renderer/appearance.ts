@@ -1,3 +1,4 @@
+import { windowOpacityOf } from "../shared/settings.ts"
 import { settings } from "./store.ts"
 import { applyTheme } from "./theme/apply.ts"
 
@@ -26,6 +27,8 @@ export const MONOS = [
 
 export const SIDEBAR_WIDTH = 288
 
+export const setWindowOpacity = (opacity: number) => document.documentElement.style.setProperty("--window-opacity", String(opacity))
+
 export const applyAppearance = () => {
   const s = settings()
   const root = document.documentElement
@@ -35,6 +38,7 @@ export const applyAppearance = () => {
   root.style.setProperty("--sans", `var(--sans-${s.font})`)
   root.style.setProperty("--mono", `var(--mono-${s.monoFont})`)
   applyTheme(s)
+  setWindowOpacity(windowOpacityOf(s))
   const w = s.sidebarWidth
   root.style.setProperty("--sidebar-w", `${w >= 200 ? Math.min(460, w) : SIDEBAR_WIDTH}px`)
 }

@@ -5,6 +5,7 @@ import { api } from "./api.ts"
 import { $, el, tildify } from "./dom.ts"
 import { focusSession, getActiveMaster } from "./focus.ts"
 import { digitShortcutText } from "./keymap.ts"
+import { modeDefaults } from "./mode-defaults.ts"
 import { isPristine, relocateMaster } from "./session-actions.ts"
 import { closeSettings } from "./settings-view.ts"
 import { openSheet } from "./sheet.ts"
@@ -108,7 +109,7 @@ export const newSession = (locIndex = currentLoc) => {
     return
   }
   startOnce(async () => {
-    await api.createMaster({ task: "", cwd: loc.path, model: s.masterModel, effort: s.masterEffort, permissionMode: s.permissionMode, masterMode: true, provider: s.provider })
+    await api.createMaster({ task: "", cwd: loc.path, ...modeDefaults(s.newMasterMode), permissionMode: s.permissionMode, masterMode: s.newMasterMode, provider: s.provider })
   })
 }
 

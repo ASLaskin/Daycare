@@ -1,10 +1,11 @@
 // Pure: stream-json lines in, ChatEvents out.
 
 import type { ChatEvent, ChatState } from "../../shared/chat.ts"
-import { asClaudeSessionId, asDirPath, asRequestId, asToolUseId, type ClaudeSessionId, type DirPath, type RequestId, type ToolUseId } from "../../shared/ids.ts"
+import type { ChatImage } from "../../shared/images.ts"
+import { asClaudeSessionId, asDirPath, asRequestId, asToolUseId, type ClaudeSessionId, type DirPath, type FilePath, type RequestId, type ToolUseId } from "../../shared/ids.ts"
 import { arr, at, type Json, type JsonObject, num, obj, str, strings } from "../../shared/json.ts"
 import { BlockIds } from "./blocks.ts"
-import { flatten, structuredOf, toolResults, toolTitle, usageTokens } from "./content.ts"
+import { flatten, imagesOf, structuredOf, toolResults, toolTitle, usageTokens } from "./content.ts"
 import { TaskTracker } from "./tasks.ts"
 
 const SEEN_MAX = 500
@@ -12,6 +13,10 @@ const SEEN_MAX = 500
 export interface PendingPermission {
   readonly input: Json
 }
+
+// Stores tool result images, returning their files
+export type SaveToolImages = (toolUseId: ToolUseId, images: ReadonlyArray<ChatImage>) => ReadonlyArray<FilePath>
+export const noToolImages: SaveToolImages = () => []
 
 const TASK_SUBTYPES = new Set(["task_started", "task_progress", "task_updated", "task_notification"])
 
@@ -30,8 +35,11 @@ export class StreamNormalizer {
   private readonly tasks = new TaskTracker()
   private readonly seenTools = new Set<string>()
 
-  constructor(cwd: DirPath | null) {
+  private readonly saveImages: SaveToolImages
+
+  constructor(cwd: DirPath | null, saveImages: SaveToolImages = noToolImages) {
     this.cwd = cwd
+    this.saveImages = saveImages
   }
 
   handle(msg: JsonObject): ReadonlyArray<ChatEvent> {
@@ -185,16 +193,19 @@ export class StreamNormalizer {
       return []
     }
     const results = toolResults(content)
-    return results.map(
-      (p): ChatEvent => ({
+    return results.map((p): ChatEvent => {
+      const toolUseId = asToolUseId(String(p["tool_use_id"]))
+      const images = imagesOf(p["content"])
+      return {
         kind: "tool-end",
-        toolUseId: asToolUseId(String(p["tool_use_id"])),
+        toolUseId,
         isError: p["is_error"] === true,
         content: flatten(p["content"]),
         // Structured result, only with a single tool result.
         structured: results.length === 1 ? structuredOf(msg["tool_use_result"]) : null,
-      }),
-    )
+        images: images.length ? [...this.saveImages(toolUseId, images)] : [],
+      }
+    })
   }
 
   private onResult(msg: JsonObject): ReadonlyArray<ChatEvent> {

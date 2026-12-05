@@ -22,6 +22,7 @@ struct NewSessionDraft {
   mutating func adopt(_ catalog: Catalog, sessions: [MobileSession]) {
     cwd = catalog.defaultLocation ?? locations(catalog, sessions: sessions).first?.path
     provider = catalog.provider
+    masterMode = catalog.masterMode ?? true
     applyModeDefaults(catalog)
     permissionMode = catalog.permissionMode
     accountId = catalog.activeAccount

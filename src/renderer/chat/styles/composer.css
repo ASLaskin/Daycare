@@ -4,7 +4,7 @@
   align-items: flex-end;
   gap: 8px;
   padding: 6px 6px 6px 14px;
-  background: var(--bg);
+  background: var(--glass-bg);
   border: 1px solid var(--line);
   border-radius: 14px;
   transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);

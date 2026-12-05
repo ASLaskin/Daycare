@@ -49,7 +49,7 @@ export const openSheet = (locIndex: number) => {
   const f = form()
   f.cwd.replaceChildren(...s.locations.map((l, i) => folderOption(`${i + 1}   ${l.label}`, l.path)))
   f.cwd.value = s.locations[locIndex]?.path ?? ""
-  f.masterMode.checked = true
+  f.masterMode.checked = s.newMasterMode
   applyModeDefaults()
   f.permissionMode.value = s.permissionMode
   f.provider.value = s.provider
