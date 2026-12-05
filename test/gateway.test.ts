@@ -342,7 +342,12 @@ describe("requests", () => {
     const create = { method: "create", provider: "claude", cwd: media, prompt: "", model: null, effort: null, permissionMode: "default", files: [] }
     await request(c, { ...create, name: "Chat", masterMode: false })
     await request(c, { ...create, name: "Master" })
-    const made = r.hub.state().sessions.filter((s) => s.id !== session).map((s) => [s.name, s.role, s.masterMode])
+    // Same millisecond creations tie on createdAt, so order by name
+    const made = r.hub
+      .state()
+      .sessions.filter((s) => s.id !== session)
+      .map((s) => [s.name, s.role, s.masterMode])
+      .sort(([a], [b]) => String(a).localeCompare(String(b)))
     expect(made).toEqual([
       ["Chat", "master", false],
       ["Master", "master", true],
