@@ -1,6 +1,6 @@
 // Claude provider: one Agent SDK query per active session.
 
-import { type CanUseTool, type Options, type PermissionResult, type PermissionUpdate, query, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
+import { type CanUseTool, type HookCallback, type Options, type PermissionResult, type PermissionUpdate, query, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 import type { ChildProcess } from "node:child_process"
 import { withConfigDir } from "../main/accounts/paths.ts"
 import { StreamNormalizer } from "../main/chat/normalize.ts"
@@ -13,7 +13,8 @@ import { asRequestId, asToolUseId, type FilePath, type RequestId } from "../shar
 import { obj, parseJson, str } from "../shared/json.ts"
 import { codeModeEnv } from "../main/sessions/env.ts"
 import { rolePrompt } from "../main/sessions/prompts.ts"
-import { bridge, DAYCARE_TOOLS, TOOL_TIMEOUT_SECONDS } from "./orchestration.ts"
+import { toolNames } from "../main/control/toolList.ts"
+import { bridge, bridgeRole, TOOL_TIMEOUT_SECONDS } from "./orchestration.ts"
 import { spawnGroup, stopGroup } from "./process.ts"
 import { type Answer, DEFAULT_LAUNCH, type LaunchOptions, type ProviderHandle, type ProviderUpdate, Refused } from "./provider.ts"
 
@@ -43,6 +44,14 @@ const permissionResult = (choice: string, answer: Answer, suggestions: ReadonlyA
   }
 }
 
+// Attaches notes other agents posted since the last tool call
+const pushNotes =
+  (unread: () => string | null): HookCallback =>
+  async () => {
+    const additionalContext = unread()
+    return additionalContext ? { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext } } : {}
+  }
+
 export const startClaude = (
   session: StoredSession,
   claudePath: FilePath,
@@ -54,9 +63,8 @@ export const startClaude = (
   if (!nativeId) {
     throw new Error("claude session has no native id")
   }
-  const master = session.role === "master" && session.masterMode
+  const role = bridgeRole(session)
   const prompt = rolePrompt(session)
-  const tools = DAYCARE_TOOLS.map((name) => `mcp__daycare__${name}`)
   interface Pending {
     readonly message: SDKUserMessage
     readonly confirm: () => void
@@ -138,10 +146,11 @@ export const startClaude = (
       ...(session.masterMode || session.role === "worker"
         ? { disallowedTools: ["Task", "Agent"] }
         : {}),
-      ...(master
+      ...(role
         ? {
-            mcpServers: { daycare: { ...bridge(session.id), alwaysLoad: true, timeout: TOOL_TIMEOUT_SECONDS * 1000 } },
-            allowedTools: tools,
+            mcpServers: { daycare: { ...bridge(session.id, role), alwaysLoad: true, timeout: TOOL_TIMEOUT_SECONDS * 1000 } },
+            allowedTools: toolNames(role).map((name) => `mcp__daycare__${name}`),
+            hooks: { PostToolUse: [{ hooks: [pushNotes(options.unreadNotes)] }] },
           }
         : {}),
       // Own process group

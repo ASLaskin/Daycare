@@ -23,7 +23,7 @@ describe("mobile client messages", () => {
   })
 
   test("desktop only commands are refused", () => {
-    const tool = { type: "request", id: 1, command: { method: "tool", master: "m", name: "x", input: {} } }
+    const tool = { type: "request", id: 1, command: { method: "tool", session: "m", name: "x", input: {} } }
     const move = { type: "request", id: 2, command: { method: "move", session: "s", accountId: "a", configDir: null } }
     expect(Exit.isSuccess(client(tool))).toBe(false)
     expect(Exit.isSuccess(client(move))).toBe(true)

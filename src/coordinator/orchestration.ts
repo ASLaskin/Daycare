@@ -3,7 +3,7 @@
 import { Result, Schema } from "effect"
 import path from "node:path"
 import type { AgentOptions, SessionHistory, StoredSession, WorkerEfforts, WorkerModels } from "../shared/coordinator.ts"
-import type { Provider } from "../shared/session.ts"
+import type { Provider, SessionRole } from "../shared/session.ts"
 import type { SessionId } from "../shared/ids.ts"
 import type { Json } from "../shared/json.ts"
 import type { SpawnApprovalInput, SpawnChoice } from "../shared/spawnApproval.ts"
@@ -21,13 +21,19 @@ export const ACK_MS = 30_000
 // MCP tool timeout given to providers
 export const TOOL_TIMEOUT_SECONDS = 1800
 
-export const DAYCARE_TOOLS = Object.keys(Tools)
+// Tools a session gets: masters orchestrate, workers share notes, plain sessions none
+export const bridgeRole = (s: Pick<StoredSession, "role" | "masterMode">): SessionRole | null => {
+  if (s.role === "worker") {
+    return "worker"
+  }
+  return s.masterMode ? "master" : null
+}
 
-// How a provider starts the MCP bridge for one master
-export const bridge = (master: SessionId) => ({
+// How a provider starts the MCP bridge for one session
+export const bridge = (session: SessionId, role: SessionRole) => ({
   command: process.execPath,
   // mcp.ts from source, mcp.js from the dist bundle
-  args: [path.join(import.meta.dir, `mcp${path.extname(import.meta.path)}`), master],
+  args: [path.join(import.meta.dir, `mcp${path.extname(import.meta.path)}`), session, role],
   env: { DAYCARE_RUNTIME_DIR: runtimeDir(process.env) },
 })
 

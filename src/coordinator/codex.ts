@@ -12,7 +12,7 @@ import type { PermissionMode } from "../shared/session.ts"
 import { rolePrompt } from "../main/sessions/prompts.ts"
 import { codexEvents } from "./codexEvents.ts"
 import { codexRequest } from "./codexRequests.ts"
-import { bridge, TOOL_TIMEOUT_SECONDS } from "./orchestration.ts"
+import { bridge, bridgeRole, TOOL_TIMEOUT_SECONDS } from "./orchestration.ts"
 import { spawnGroup, stopGroup } from "./process.ts"
 import { type Answer, type ProviderHandle, type ProviderUpdate, Refused } from "./provider.ts"
 
@@ -204,7 +204,7 @@ export const startCodex = (
     if (at(account, "account") == null && at(account, "requiresOpenaiAuth") === true) {
       throw new Error("Codex is not logged in. Run `codex login`, then start a new session.")
     }
-    const master = session.role === "master" && session.masterMode
+    const role = bridgeRole(session)
     const prompt = rolePrompt(session)
     const params = {
       cwd: session.cwd,
@@ -212,7 +212,7 @@ export const startCodex = (
       sandbox: POLICY[session.permissionMode].sandbox,
       ...(prompt ? { developerInstructions: prompt } : {}),
       ...(session.model ? { model: session.model } : {}),
-      ...(master ? { config: { mcp_servers: { daycare: { ...bridge(session.id), tool_timeout_sec: TOOL_TIMEOUT_SECONDS } } } } : {}),
+      ...(role ? { config: { mcp_servers: { daycare: { ...bridge(session.id, role), tool_timeout_sec: TOOL_TIMEOUT_SECONDS } } } } : {}),
     }
     const opened = session.nativeId
       ? await request("thread/resume", { ...params, threadId: session.nativeId })

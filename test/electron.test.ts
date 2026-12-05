@@ -41,6 +41,7 @@ const { SettingsStore } = await import("../src/main/settings/SettingsStore.ts")
 const { Sessions } = await import("../src/main/sessions/Sessions.ts")
 const { Power } = await import("../src/main/power/Power.ts")
 const { Phone } = await import("../src/main/coordinator/Phone.ts")
+const { Notes } = await import("../src/main/coordinator/Notes.ts")
 const { Skills } = await import("../src/main/skills/Skills.ts")
 const { Usage } = await import("../src/main/usage/Usage.ts")
 const { ClaudeBinary } = await import("../src/main/sessions/Claude.ts")
@@ -86,6 +87,7 @@ describe("Ipc", () => {
     none(Power),
     none(FeedAccounts),
     none(Phone),
+    none(Notes),
     none(Skills),
     none(Updater),
     Layer.succeed(ClaudeBinary, { path: asFilePath("/bin/claude") }),

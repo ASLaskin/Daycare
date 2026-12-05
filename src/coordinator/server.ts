@@ -141,7 +141,7 @@ const connection = (socket: net.Socket, hub: Hub, version: string, stallMs: numb
     if (command.method === "tool") {
       const call = new AbortController()
       calls.add(call)
-      void hub.tool(command.master, command.name, command.input, call.signal).then((r) => {
+      void hub.tool(command.session, command.name, command.input, call.signal).then((r) => {
         calls.delete(call)
         write({ type: "response", id, ...r })
       })

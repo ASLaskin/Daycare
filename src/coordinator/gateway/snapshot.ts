@@ -55,5 +55,7 @@ export const mobileEvents = (hub: SummaryHub, event: HubEvent): ReadonlyArray<Mo
     case "groups":
     case "usage":
       return [event]
+    case "notes":
+      return []
   }
 }

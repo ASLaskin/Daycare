@@ -31,6 +31,8 @@ import type { Usage } from "../shared/usage.ts"
 import { makeActivity } from "./activity.ts"
 import { type Cursor, loadHistory, loadRows, page, record, type Summary, summary } from "./history.ts"
 import { makeMediaIndex } from "./media.ts"
+import { isNoteToolName } from "../main/control/noteTools.ts"
+import { makeNotes } from "./notes.ts"
 import { ACK_MS, makeOrchestration, type WorkerSpec } from "./orchestration.ts"
 import { type Assertion, noAssertion } from "./power/assertion.ts"
 import { makePower } from "./power/power.ts"
@@ -150,6 +152,7 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
   const busyCount = () => [...sessions.values()].filter((s) => providers.has(s.id) && (s.state === "running" || s.state === "creating")).length
 
   const activity = makeActivity()
+  const notes = makeNotes(db, { session, changed: (mission, project) => broadcast({ kind: "notes", mission, project }) })
   const media = makeMediaIndex({ cwd: (id) => sessions.get(id)?.cwd ?? null, rows: (id) => loadRows(db, id) })
 
   const refresh = (id: SessionId) => {
@@ -317,7 +320,7 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
     refresh(id)
     launching.set(id, run)
     try {
-      const options: LaunchOptions = { codeMode: agentOptions.codeMode }
+      const options: LaunchOptions = { codeMode: agentOptions.codeMode, unreadNotes: () => notes.unread(id) }
       const handle = launch(session(id), (u) => update(id, run, u), options)
       providers.set(id, { handle, run })
       return handle
@@ -674,6 +677,16 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
       case "pairing-setup":
       case "pairing-pushes":
         throw new Error("pairing goes through the gateway")
+      case "notes":
+        return notes.list(command)
+      case "note-add":
+        return notes.add(command.note)
+      case "note-remove":
+        notes.remove(command.note)
+        return {}
+      case "note-promote":
+        notes.promote(command.note)
+        return {}
     }
   }
 
@@ -689,8 +702,9 @@ export const makeHub = (db: Database, launch: Launch, options: HubOptions = {}) 
       }
     },
 
-    // Orchestration tool call for a master
-    tool: (master: SessionId, name: string, input: Json, signal: AbortSignal) => attempt(() => orchestration.run(master, name, input, signal)),
+    // MCP tool call from a master or worker
+    tool: (id: SessionId, name: string, input: Json, signal: AbortSignal) =>
+      attempt(async () => (isNoteToolName(name) ? notes.run(id, name, input) : orchestration.run(id, name, input, signal))),
 
     move: (id: SessionId, accountId: AccountId, configDir: DirPath | null) => attempt(() => move(id, accountId, configDir).then(() => ({}))),
 

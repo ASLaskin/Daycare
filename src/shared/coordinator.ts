@@ -6,6 +6,7 @@ import { ChatEvent } from "./chat.ts"
 import { SessionGroup } from "./groups.ts"
 import { AccountId, DirPath, FilePath, RequestId, SessionId } from "./ids.ts"
 import { ChatImage } from "./images.ts"
+import { NewNote, NoteId, NotesQuery } from "./notes.ts"
 import { LidClosed, PowerState } from "./power.ts"
 import { PermissionMode, Provider, SessionRole } from "./session.ts"
 import { KeepAwake } from "./settings.ts"
@@ -146,8 +147,8 @@ export const ConfigureCommand = Schema.Struct({
 export const PowerCommand = Schema.Struct({ method: Schema.Literal("power"), mode: KeepAwake, initial: Schema.optionalKey(Schema.Boolean) })
 // Desktop's lid closed state; cleared when that connection closes
 export const LidCommand = Schema.Struct({ method: Schema.Literal("lid"), lid: Schema.NullOr(LidClosed) })
-// Orchestration tool call for a master; may block
-export const ToolCommand = Schema.Struct({ method: Schema.Literal("tool"), master: SessionId, name: Schema.String, input: Schema.Json })
+// MCP tool call from a master or worker; may block
+export const ToolCommand = Schema.Struct({ method: Schema.Literal("tool"), session: SessionId, name: Schema.String, input: Schema.Json })
 // Desktop settings phones start sessions from; persisted
 export const CatalogCommand = Schema.Struct({ method: Schema.Literal("catalog"), catalog: DesktopCatalog })
 // Desktop's plan usage for the active account; kept in memory
@@ -160,6 +161,12 @@ export const PairingRotateCommand = Schema.Struct({ method: Schema.Literal("pair
 export const PairingSetupCommand = Schema.Struct({ method: Schema.Literal("pairing-setup") })
 // Turns phone pushes on or off; persisted
 export const PairingPushesCommand = Schema.Struct({ method: Schema.Literal("pairing-pushes"), enabled: Schema.Boolean })
+// A mission's and a project's notes as NotesListing
+export const NotesCommand = Schema.Struct({ method: Schema.Literal("notes"), ...NotesQuery.fields })
+export const NoteAddCommand = Schema.Struct({ method: Schema.Literal("note-add"), note: NewNote })
+export const NoteRemoveCommand = Schema.Struct({ method: Schema.Literal("note-remove"), note: NoteId })
+// Moves a mission note into its master's project
+export const NotePromoteCommand = Schema.Struct({ method: Schema.Literal("note-promote"), note: NoteId })
 
 export const Command = Schema.Union([
   CreateCommand,
@@ -186,6 +193,10 @@ export const Command = Schema.Union([
   PairingRotateCommand,
   PairingSetupCommand,
   PairingPushesCommand,
+  NotesCommand,
+  NoteAddCommand,
+  NoteRemoveCommand,
+  NotePromoteCommand,
 ])
 export type Command = typeof Command.Type
 
@@ -231,6 +242,8 @@ export const HubEvent = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("catalog"), catalog: DesktopCatalog }),
   Schema.Struct({ kind: Schema.Literal("usage"), usage: Usage }),
   Schema.Struct({ kind: Schema.Literal("groups"), groups: Schema.Array(SessionGroup) }),
+  // Notes changed for this mission or project; clients refetch
+  Schema.Struct({ kind: Schema.Literal("notes"), mission: Schema.NullOr(SessionId), project: Schema.NullOr(DirPath) }),
 ])
 export type HubEvent = typeof HubEvent.Type
 

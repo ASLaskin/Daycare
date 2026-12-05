@@ -21,9 +21,11 @@ export type ProviderUpdate =
 // Settings a provider reads at launch
 export interface LaunchOptions {
   readonly codeMode: boolean
+  // Unseen notes as model context, marked seen; null when none
+  readonly unreadNotes: () => string | null
 }
 
-export const DEFAULT_LAUNCH: LaunchOptions = { codeMode: false }
+export const DEFAULT_LAUNCH: LaunchOptions = { codeMode: false, unreadNotes: () => null }
 
 export interface Answer {
   readonly choice: string

@@ -1,8 +1,8 @@
-// Stdio MCP server exposing Daycare tools to one master.
+// Stdio MCP server exposing Daycare tools to one master or worker.
 
 import net from "node:net"
 import pkg from "../../package.json" with { type: "json" }
-import { toolList } from "../main/control/tools.ts"
+import { toolList } from "../main/control/toolList.ts"
 import { type Json, type JsonObject, obj, parseJson, str } from "../shared/json.ts"
 import { lineSplitter } from "../shared/lines.ts"
 import { runtimeDir, socketPath } from "../shared/runtime.ts"
@@ -11,9 +11,10 @@ const LINE_LIMIT = 64 * 1024 * 1024
 
 type Reply = { readonly result: Json } | { readonly error: string }
 
-const master = process.argv[2]
-if (!master) {
-  console.error("usage: mcp.ts <master-session-id>")
+const session = process.argv[2]
+const role = process.argv[3] ?? "master"
+if (!session || (role !== "master" && role !== "worker")) {
+  console.error("usage: mcp.ts <session-id> [master|worker]")
   process.exit(2)
 }
 
@@ -77,7 +78,7 @@ const call = async (name: Json | undefined, input: Json | undefined): Promise<Re
     const id = nextId++
     return await new Promise<Reply>((resolve) => {
       pending.set(id, resolve)
-      socket.write(`${JSON.stringify({ type: "request", id, command: { method: "tool", master, name: str(name) ?? "", input: input ?? {} } })}\n`)
+      socket.write(`${JSON.stringify({ type: "request", id, command: { method: "tool", session, name: str(name) ?? "", input: input ?? {} } })}\n`)
     })
   } catch (e) {
     return { error: `coordinator unavailable: ${e instanceof Error ? e.message : String(e)}` }
@@ -95,7 +96,7 @@ const answer = async (method: string, params: JsonObject): Promise<{ readonly re
     case "ping":
       return { result: {} }
     case "tools/list":
-      return { result: { tools: toolList } }
+      return { result: { tools: toolList(role) } }
     case "tools/call": {
       const reply = await call(params["name"], params["arguments"])
       return { result: "error" in reply ? text(reply.error, true) : text(JSON.stringify(reply.result), false) }

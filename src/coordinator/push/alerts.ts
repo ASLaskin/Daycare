@@ -87,6 +87,7 @@ export const makeAlerts = (session: (id: SessionId) => LiveSession | undefined) 
       case "catalog":
       case "usage":
       case "groups":
+      case "notes":
         return []
     }
   }

@@ -3,7 +3,7 @@
 import type { CanUseTool, Options, PermissionResult, PermissionUpdate, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 import { expect, test } from "bun:test"
 import { type QueryFn, startClaude } from "../src/coordinator/claude.ts"
-import { type ProviderUpdate, Refused } from "../src/coordinator/provider.ts"
+import { DEFAULT_LAUNCH, type ProviderUpdate, Refused } from "../src/coordinator/provider.ts"
 import { asNativeId, type SessionState } from "../src/shared/coordinator.ts"
 import { asDirPath, asFilePath, asRequestId } from "../src/shared/ids.ts"
 import { asBase64 } from "../src/shared/images.ts"
@@ -153,24 +153,30 @@ const appended = (o: Options | null) => {
   return typeof p === "object" && !Array.isArray(p) && p.type === "preset" ? (p.append ?? "") : ""
 }
 
-test("masters get the Daycare bridge and prompt; every role loses Claude's own subagents", () => {
+test("masters get orchestration and note tools, workers note tools; every role loses Claude's own subagents", () => {
   const master = start("idle")
   const opts = master.fake.options()
   const daycare = opts?.mcpServers?.["daycare"]
   expect(daycare && "command" in daycare ? [daycare.command, daycare.args, daycare.alwaysLoad, daycare.timeout] : null).toEqual([
     process.execPath,
-    [expect.stringMatching(/src\/coordinator\/mcp\.ts$/), "s"],
+    [expect.stringMatching(/src\/coordinator\/mcp\.ts$/), "s", "master"],
     true,
     1_800_000,
   ])
-  expect(opts?.allowedTools).toEqual(["spawn_subagent", "list_subagents", "wait_for_subagents", "read_subagent", "send_to_subagent", "archive_subagent"].map((n) => `mcp__daycare__${n}`))
+  expect(opts?.allowedTools).toEqual(
+    ["spawn_subagent", "list_subagents", "wait_for_subagents", "read_subagent", "send_to_subagent", "archive_subagent", "post_note", "read_notes"].map(
+      (n) => `mcp__daycare__${n}`,
+    ),
+  )
   expect(opts?.disallowedTools).toEqual(["Task", "Agent"])
   expect(appended(opts)).toStartWith("You are a master session")
 
   const worker = fakeQuery()
   startClaude({ ...sample("w", "claude", "idle"), role: "worker", nativeId: asNativeId("nw") }, asFilePath("/bin/claude"), () => {}, worker.run)
   const wopts = worker.options()
-  expect(wopts?.mcpServers).toBeUndefined()
+  const wdaycare = wopts?.mcpServers?.["daycare"]
+  expect(wdaycare && "args" in wdaycare ? wdaycare.args?.slice(1) : null).toEqual(["w", "worker"])
+  expect(wopts?.allowedTools).toEqual(["mcp__daycare__post_note", "mcp__daycare__read_notes"])
   expect(wopts?.disallowedTools).toEqual(["Task", "Agent"])
   expect(appended(wopts)).toStartWith("You are a worker session")
 })
@@ -223,8 +229,20 @@ test("images go to claude as base64 blocks ahead of the text", async () => {
 test("Code Mode sets its env", () => {
   const fake = fakeQuery()
   const session = { ...sample("s", "claude", "idle"), nativeId: asNativeId("native") }
-  startClaude(session, asFilePath("/bin/claude"), () => {}, fake.run, { codeMode: true })
+  startClaude(session, asFilePath("/bin/claude"), () => {}, fake.run, { ...DEFAULT_LAUNCH, codeMode: true })
   const options = fake.options()
   expect(options?.env?.["CLAUDE_CODE_EXPERIMENTAL_CODE_MODE"]).toBe("1")
+  fake.end()
+})
+
+test("after each tool call, unseen notes ride along as context", async () => {
+  const fake = fakeQuery()
+  const pending = ["- [mission] a: auth lives in src/auth.ts", null]
+  const session = { ...sample("w", "claude", "idle"), role: "worker" as const, masterMode: false, nativeId: asNativeId("nw") }
+  startClaude(session, asFilePath("/bin/claude"), () => {}, fake.run, { ...DEFAULT_LAUNCH, unreadNotes: () => pending.shift() ?? null })
+  const hook = fake.options()?.hooks?.PostToolUse?.[0]?.hooks[0]
+  const fire = () => hook?.({ hook_event_name: "PostToolUse" } as never, "t", { signal: new AbortController().signal })
+  expect(await fire()).toEqual({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: "- [mission] a: auth lives in src/auth.ts" } })
+  expect(await fire()).toEqual({})
   fake.end()
 })

@@ -159,7 +159,7 @@ test("a pending wait does not hold up other requests on the connection", async (
   const client = connect(runtime)
   client.send({ type: "hello", version: VERSION, subscribe: false })
   await client.waitFor(1)
-  const tool = (rid: number, name: string, input: object) => client.send({ type: "request", id: rid, command: { method: "tool", master: id, name, input } })
+  const tool = (rid: number, name: string, input: object) => client.send({ type: "request", id: rid, command: { method: "tool", session: id, name, input } })
   tool(1, "spawn_subagent", { name: "w", task: "go" })
   await client.waitFor(2)
   tool(2, "wait_for_subagents", {})

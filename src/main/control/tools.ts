@@ -84,11 +84,4 @@ export type ToolInput<N extends ToolName> = (typeof Tools)[N]["input"]["Type"]
 
 export type ToolCall = { [N in ToolName]: { readonly name: N; readonly input: ToolInput<N> } }[ToolName]
 
-// Tool listing with object input schemas
-export const toolList = Object.entries(Tools).map(([name, tool]) => ({
-  name,
-  description: tool.description,
-  inputSchema: { properties: {}, ...Schema.toJsonSchemaDocument(tool.input).schema, type: "object" },
-}))
-
 export const isToolName = (name: string): name is ToolName => Object.hasOwn(Tools, name)
