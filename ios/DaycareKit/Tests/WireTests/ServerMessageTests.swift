@@ -137,7 +137,7 @@ import DaycareKit
     var json = try #require(try Fixture.object(Fixture.data("server/event-catalog")) as? [String: Any])
     var event = try #require(json["event"] as? [String: Any])
     let catalog = try #require(event["catalog"] as? [String: Any])
-    event["catalog"] = catalog.filter { $0.key != "chatModel" && $0.key != "chatEffort" }
+    event["catalog"] = catalog.filter { !["chatModel", "chatEffort", "masterMode"].contains($0.key) }
     json["event"] = event
     guard case .event(let frame) = try WireCodec.decodeServer(try JSONSerialization.data(withJSONObject: json)),
       case .catalog(let older) = frame.event
@@ -146,6 +146,7 @@ import DaycareKit
       return
     }
     #expect(older.chatModel == nil)
+    #expect(older.masterMode == nil)
     #expect(older.defaults(masterMode: false) == ("opus", "high"))
   }
 

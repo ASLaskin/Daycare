@@ -40,6 +40,7 @@
   <div class="main">
     <header class="toolbar">
       <div id="project-actions" class="toolbar-controls project hidden">
+        <span class="toolbar-title">Settings</span>
         <span id="project-path" class="project-path"></span>
         <div id="project-buttons" class="project-buttons"></div>
       </div>
@@ -63,357 +64,383 @@
     </div>
 
     <section id="settings" class="settings hidden">
-      <div class="settings-inner">
-        <div class="settings-head">
-          <h1>Settings</h1>
-          <nav id="settings-tabs" class="settings-tabs"></nav>
-          <button id="close-settings" class="ghost">Done</button>
+      <nav class="settings-nav" aria-label="Settings">
+        <input id="settings-search" class="settings-search" type="search" spellcheck="false" placeholder="Search settings" aria-label="Search settings" />
+        <div id="settings-tabs" class="settings-tabs"></div>
+        <div id="settings-results" class="settings-results hidden" role="listbox" aria-label="Matching settings"></div>
+        <button id="close-settings" class="ghost settings-done">Done</button>
+      </nav>
+      <div id="settings-scroll" class="settings-scroll">
+        <div class="settings-inner">
+          <h1 id="settings-heading" class="settings-heading">General</h1>
+
+          <div id="panel-general" class="settings-panel">
+            <div class="card">
+              <div class="update-row">
+                <div>
+                  <div class="card-title">Update</div>
+                  <div id="update-status" class="hint"></div>
+                </div>
+                <button id="run-update" class="primary small">Pull and rebuild</button>
+              </div>
+              <input id="update-source" class="update-source" type="text" spellcheck="false" placeholder="Branch, GitHub branch link, or PR link (empty for main)" />
+              <pre id="update-log" class="update-log hidden"></pre>
+            </div>
+
+            <div class="card highlight">
+              <div class="card-title">New sessions</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Ask every time</div>
+                  <div class="hint">Show a popup to set the task, folder, model, and effort before it opens. Off opens a session right away with the defaults below.</div>
+                </div>
+                <input type="checkbox" id="set-ask" class="switch" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Random names</div>
+                  <div class="hint">Name new sessions things like Clanker or Claudius Maximus. Off names them after their folder.</div>
+                </div>
+                <input type="checkbox" id="set-random-names" class="switch" />
+              </label>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Done sounds</div>
+                  <div class="hint">Play a short ding when a master or worker finishes its turn. Masters sound higher than workers.</div>
+                </div>
+                <input type="checkbox" id="set-done-sounds" class="switch" />
+              </label>
+              <div class="field-grid">
+                <label>Start as
+                  <select id="set-new-mode">
+                    <option value="master">Master</option>
+                    <option value="chat">Chat</option>
+                  </select>
+                </label>
+                <label>Default location
+                  <select id="set-default-location"></select>
+                </label>
+                <label class="provider-field">Default provider
+                  <select id="set-provider">
+                    <option value="claude">Claude</option>
+                    <option value="codex">Codex</option>
+                  </select>
+                </label>
+                <label>Permissions
+                  <select id="set-permission">
+                    <option value="default">Ask</option>
+                    <option value="acceptEdits">Accept edits</option>
+                    <option value="bypassPermissions">Bypass</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Subagents</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Confirm before spinning up agents</div>
+                  <div class="hint">Each new worker waits for you to approve it in the master's chat, where you can change its model and effort first. Denying tells the master not to start it.</div>
+                </div>
+                <input type="checkbox" id="set-confirm-subagents" class="switch" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Models</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Let Claude pick subagent models</div>
+                  <div class="hint">The master picks Opus, Sonnet, or Haiku for each subagent based on its task and anything you tell it. Off always uses the subagent default.</div>
+                </div>
+                <input type="checkbox" id="set-auto-worker-model" class="switch" />
+              </label>
+              <div class="field-grid three">
+                <label>Chat default
+                  <select id="set-chat-model"></select>
+                </label>
+                <label>Master default
+                  <select id="set-master-model"></select>
+                </label>
+                <label id="worker-model-field">Subagent default
+                  <select id="set-worker-model"></select>
+                </label>
+              </div>
+              <div id="model-guide" class="model-guide"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Effort</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Let Claude pick subagent effort</div>
+                  <div class="hint">The master picks an effort level for each subagent based on its task and anything you tell it. Higher effort thinks longer and costs more. Off always uses the subagent default.</div>
+                </div>
+                <input type="checkbox" id="set-auto-worker-effort" class="switch" />
+              </label>
+              <div class="field-grid three">
+                <label>Chat default
+                  <select id="set-chat-effort"></select>
+                </label>
+                <label>Master default
+                  <select id="set-master-effort"></select>
+                </label>
+                <label id="worker-effort-field">Subagent default
+                  <select id="set-worker-effort"></select>
+                </label>
+              </div>
+              <div id="effort-guide" class="model-guide"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Keep the Mac awake</div>
+              <div class="hint">Daycare keeps your Mac from sleeping only while a session is actually working. Sessions that are idle, done, or waiting on you let it sleep as normal. The display is still free to turn off and the screen may lock. This works with the window closed, and the phone app can change it too.</div>
+              <div class="field-grid two">
+                <label>Stay awake
+                  <select id="set-keep-awake">
+                    <option value="off">Never</option>
+                    <option value="while-running">While a session is working</option>
+                    <option value="always">Always</option>
+                  </select>
+                </label>
+              </div>
+              <label id="keep-awake-lid-row" class="toggle-row">
+                <div>
+                  <div class="toggle-label">Keep going with the lid closed</div>
+                  <div class="hint">macOS sleeps on lid close whatever an app asks for, so this flips the system sleep switch instead and asks for your admin password once, when a session starts working. Normal sleep comes back 10 minutes after the last session stops working, and when the Daycare app quits or crashes. Only this Mac can turn it on.</div>
+                </div>
+                <input type="checkbox" id="set-keep-awake-lid" class="switch" />
+              </label>
+              <div id="power-state" class="power-state hint"></div>
+              <div class="power-actions">
+                <button type="button" id="power-restore" class="ghost hidden">Restore normal sleep</button>
+                <button type="button" id="power-dismiss" class="ghost hidden">Dismiss</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Experimental</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Claude Code Code Mode (experimental)</div>
+                  <div class="hint">Starts Claude sessions with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE set, opting into Anthropic's experimental Code Mode. Anthropic supports it only in the interactive CLI, so it may have no effect in Daycare's sessions. Applies when a session starts or restarts.</div>
+                </div>
+                <input type="checkbox" id="set-code-mode" class="switch" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Locations</div>
+              <div id="locations-hint" class="hint">Numbered in order.</div>
+              <div id="location-rows" class="location-rows"></div>
+              <button id="add-location" class="ghost add">Add location</button>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Top buttons</div>
+              <div class="hint">Choose which buttons show above the active session.</div>
+              <label class="toggle-row">
+                <div class="toggle-label">VS Code</div>
+                <input type="checkbox" id="set-button-vscode" class="switch" />
+              </label>
+              <label class="toggle-row">
+                <div class="toggle-label">GitHub</div>
+                <input type="checkbox" id="set-button-github" class="switch" />
+              </label>
+              <label class="toggle-row">
+                <div id="set-button-finder-label" class="toggle-label">Finder</div>
+                <input type="checkbox" id="set-button-finder" class="switch" />
+              </label>
+              <div class="hint">Custom buttons run a shell command in the session folder.</div>
+              <div id="custom-button-rows" class="custom-button-rows"></div>
+              <button id="add-custom-button" class="ghost add">Add button</button>
+            </div>
+          </div>
+
+          <div id="panel-appearance" class="settings-panel hidden">
+            <div class="card">
+              <div class="card-title">Theme</div>
+              <div id="theme-picker" class="choice-grid" role="group" aria-label="Theme"></div>
+              <div id="theme-editor" class="theme-editor"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Window</div>
+              <div class="hint">Lower the background opacity to see the windows and desktop behind Daycare. Text and controls stay solid.</div>
+              <div class="slider-row">
+                <input type="range" id="set-window-opacity" class="range" min="30" max="100" step="1" aria-label="Background opacity" />
+                <span class="val" id="window-opacity-val"></span>
+              </div>
+              <label id="window-blur-row" class="toggle-row">
+                <div>
+                  <div class="toggle-label">Blur what is behind</div>
+                  <div class="hint">Frosts the see through background so text stays easy to read.</div>
+                </div>
+                <input type="checkbox" id="set-window-blur" class="switch" />
+              </label>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Motion</div>
+              <div class="hint">How much the interface moves. Off removes every transition and entrance. Status indicators keep spinning either way.</div>
+              <div id="motion-picker" class="seg" role="group" aria-label="Animation speed"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Font</div>
+              <div id="font-picker" class="choice-grid three" role="group" aria-label="Interface font"></div>
+              <div class="card-title" style="margin-top: 4px">Code font</div>
+              <div id="mono-picker" class="choice-grid three" role="group" aria-label="Monospace font"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Sidebar</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Show icons</div>
+                  <div class="hint">Show a random icon next to each session in the sidebar.</div>
+                </div>
+                <input type="checkbox" id="set-show-icons" class="switch" />
+              </label>
+              <div class="field-grid two plain">
+                <label>Icon pack
+                  <select id="set-icon-pack">
+                    <option value="pokemon">Pokemon</option>
+                    <option value="jokers">Jimbo</option>
+                  </select>
+                </label>
+              </div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Show context meters</div>
+                  <div class="hint">Each session shows how many tokens its context holds. The bar turns amber as it nears the limit and red past it.</div>
+                </div>
+                <input type="checkbox" id="set-show-context" class="switch" />
+              </label>
+              <div id="context-options" class="field-grid two">
+                <label>Red past
+                  <select id="set-context-limit">
+                    <option value="100000">100k</option>
+                    <option value="150000">150k</option>
+                    <option value="200000">200k</option>
+                    <option value="300000">300k</option>
+                    <option value="500000">500k</option>
+                  </select>
+                </label>
+                <label>Bar scale
+                  <select id="set-context-scale">
+                    <option value="200000">200k</option>
+                    <option value="500000">500k</option>
+                    <option value="1000000">1M</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">App icon</div>
+              <div class="field-grid two plain">
+                <label>Dock icon
+                  <select id="set-app-icon">
+                    <option value="random">Random each launch</option>
+                    <option value="block">Toy Block</option>
+                    <option value="house">House</option>
+                    <option value="sleepybot">Sleepy Bot</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-layout" class="settings-panel hidden">
+            <div class="card">
+              <div class="card-title">Workers</div>
+              <div class="hint">How a master and the workers it spawns share the stage. Drag the gap between them to resize, double-click it to reset. The toolbar switches presets too.</div>
+              <div id="layout-grid" class="choice-grid" role="group" aria-label="Layout preset"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Master size</div>
+              <div class="hint">The master's share of the stage in the current preset. Grid gives every pane the same size.</div>
+              <div class="slider-row">
+                <input type="range" id="set-split" class="range" min="20" max="80" step="1" />
+                <span class="val" id="split-val"></span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Panes</div>
+              <label class="toggle-row">
+                <div>
+                  <div class="toggle-label">Double-click a pane header to zoom</div>
+                  <div class="hint">Fills the stage with that one session. Press Esc or double-click again to go back.</div>
+                </div>
+                <input type="checkbox" id="set-zoom-dblclick" class="switch" />
+              </label>
+              <div class="field-grid two">
+                <label>Max worker columns
+                  <select id="set-max-cols">
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                  </select>
+                </label>
+                <label>Stage padding
+                  <select id="set-stage-gap">
+                    <option value="6">Tight</option>
+                    <option value="10">Normal</option>
+                    <option value="16">Roomy</option>
+                  </select>
+                </label>
+              </div>
+              <div class="inline-actions">
+                <button type="button" id="reset-layout" class="ghost">Reset sizes</button>
+                <span class="hint">Puts the sidebar, skills rail, and every split back to their defaults.</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-shortcuts" class="settings-panel hidden">
+            <div class="card">
+              <div class="card-title">Keyboard shortcuts</div>
+              <div class="hint">Click a shortcut, then press the new keys. Esc cancels. Shortcuts need ⌘ or Ctrl, or a function key, so typing is never affected.</div>
+              <div id="shortcut-rows" class="shortcut-rows"></div>
+              <div class="inline-actions">
+                <button type="button" id="reset-shortcuts" class="ghost">Reset all</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-accounts" class="settings-panel hidden">
+            <div class="card">
+              <div class="card-title">Claude accounts</div>
+              <div class="hint">Each account signs in on its own and has its own plan usage. Default is your usual Claude Code login in ~/.claude. Added accounts share its CLAUDE.md, settings, skills, agents, commands, and plugins. Pick the active account next to Plan usage in the sidebar.</div>
+              <div id="account-rows" class="account-rows"></div>
+              <form id="add-account" class="add-account">
+                <input id="new-account-label" type="text" spellcheck="false" placeholder="Name, like Work or Personal" />
+                <button type="submit" class="ghost">Add and log in</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">Reels and Shorts</div>
+              <div class="hint">Sign in to Instagram and YouTube for the Reels panel. Logins stay in Daycare's own browser storage, separate from your regular browser. Disconnect signs out and clears that site's cookies and data.</div>
+              <div id="feed-account-rows" class="feed-account-rows"></div>
+            </div>
+          </div>
+
+          <div id="panel-phone" class="settings-panel hidden">
+            <div id="phone-panel"></div>
+          </div>
+
+          <div id="panel-skills" class="settings-panel hidden">
+            <div id="skills-panel"></div>
+          </div>
+
         </div>
-
-        <div id="panel-general" class="settings-panel">
-          <div class="card">
-            <div class="update-row">
-              <div>
-                <div class="card-title">Update</div>
-                <div id="update-status" class="hint"></div>
-              </div>
-              <button id="run-update" class="primary small">Pull and rebuild</button>
-            </div>
-            <input id="update-source" class="update-source" type="text" spellcheck="false" placeholder="Branch, GitHub branch link, or PR link (empty for main)" />
-            <pre id="update-log" class="update-log hidden"></pre>
-          </div>
-
-          <div class="card highlight">
-            <div class="card-title">New sessions</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Ask every time</div>
-                <div class="hint">Show a popup to set the task, folder, model, and effort before it opens. Off opens a session right away with the defaults below.</div>
-              </div>
-              <input type="checkbox" id="set-ask" class="switch" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Random names</div>
-                <div class="hint">Name new sessions things like Clanker or Claudius Maximus. Off names them after their folder.</div>
-              </div>
-              <input type="checkbox" id="set-random-names" class="switch" />
-            </label>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Done sounds</div>
-                <div class="hint">Play a short ding when a master or worker finishes its turn. Masters sound higher than workers.</div>
-              </div>
-              <input type="checkbox" id="set-done-sounds" class="switch" />
-            </label>
-            <div class="field-grid">
-              <label>Default location
-                <select id="set-default-location"></select>
-              </label>
-              <label class="provider-field">Default provider
-                <select id="set-provider">
-                  <option value="claude">Claude</option>
-                  <option value="codex">Codex</option>
-                </select>
-              </label>
-              <label>Permissions
-                <select id="set-permission">
-                  <option value="default">Ask</option>
-                  <option value="acceptEdits">Accept edits</option>
-                  <option value="bypassPermissions">Bypass</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Subagents</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Confirm before spinning up agents</div>
-                <div class="hint">Each new worker waits for you to approve it in the master's chat, where you can change its model and effort first. Denying tells the master not to start it.</div>
-              </div>
-              <input type="checkbox" id="set-confirm-subagents" class="switch" />
-            </label>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Models</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Let Claude pick subagent models</div>
-                <div class="hint">The master picks Opus, Sonnet, or Haiku for each subagent based on its task and anything you tell it. Off always uses the subagent default.</div>
-              </div>
-              <input type="checkbox" id="set-auto-worker-model" class="switch" />
-            </label>
-            <div class="field-grid three">
-              <label>Chat default
-                <select id="set-chat-model"></select>
-              </label>
-              <label>Master default
-                <select id="set-master-model"></select>
-              </label>
-              <label id="worker-model-field">Subagent default
-                <select id="set-worker-model"></select>
-              </label>
-            </div>
-            <div id="model-guide" class="model-guide"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Effort</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Let Claude pick subagent effort</div>
-                <div class="hint">The master picks an effort level for each subagent based on its task and anything you tell it. Higher effort thinks longer and costs more. Off always uses the subagent default.</div>
-              </div>
-              <input type="checkbox" id="set-auto-worker-effort" class="switch" />
-            </label>
-            <div class="field-grid three">
-              <label>Chat default
-                <select id="set-chat-effort"></select>
-              </label>
-              <label>Master default
-                <select id="set-master-effort"></select>
-              </label>
-              <label id="worker-effort-field">Subagent default
-                <select id="set-worker-effort"></select>
-              </label>
-            </div>
-            <div id="effort-guide" class="model-guide"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Keep the Mac awake</div>
-            <div class="hint">Daycare keeps your Mac from sleeping only while a session is actually working. Sessions that are idle, done, or waiting on you let it sleep as normal. The display is still free to turn off and the screen may lock. This works with the window closed, and the phone app can change it too.</div>
-            <div class="field-grid two">
-              <label>Stay awake
-                <select id="set-keep-awake">
-                  <option value="off">Never</option>
-                  <option value="while-running">While a session is working</option>
-                  <option value="always">Always</option>
-                </select>
-              </label>
-            </div>
-            <label id="keep-awake-lid-row" class="toggle-row">
-              <div>
-                <div class="toggle-label">Keep going with the lid closed</div>
-                <div class="hint">macOS sleeps on lid close whatever an app asks for, so this flips the system sleep switch instead and asks for your admin password once, when a session starts working. Normal sleep comes back 10 minutes after the last session stops working, and when the Daycare app quits or crashes. Only this Mac can turn it on.</div>
-              </div>
-              <input type="checkbox" id="set-keep-awake-lid" class="switch" />
-            </label>
-            <div id="power-state" class="power-state hint"></div>
-            <div class="power-actions">
-              <button type="button" id="power-restore" class="ghost hidden">Restore normal sleep</button>
-              <button type="button" id="power-dismiss" class="ghost hidden">Dismiss</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Experimental</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Claude Code Code Mode (experimental)</div>
-                <div class="hint">Starts Claude sessions with CLAUDE_CODE_EXPERIMENTAL_CODE_MODE set, opting into Anthropic's experimental Code Mode. Anthropic supports it only in the interactive CLI, so it may have no effect in Daycare's sessions. Applies when a session starts or restarts.</div>
-              </div>
-              <input type="checkbox" id="set-code-mode" class="switch" />
-            </label>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Locations</div>
-            <div id="locations-hint" class="hint">Numbered in order.</div>
-            <div id="location-rows" class="location-rows"></div>
-            <button id="add-location" class="ghost add">Add location</button>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Top buttons</div>
-            <div class="hint">Choose which buttons show above the active session.</div>
-            <label class="toggle-row">
-              <div class="toggle-label">VS Code</div>
-              <input type="checkbox" id="set-button-vscode" class="switch" />
-            </label>
-            <label class="toggle-row">
-              <div class="toggle-label">GitHub</div>
-              <input type="checkbox" id="set-button-github" class="switch" />
-            </label>
-            <label class="toggle-row">
-              <div id="set-button-finder-label" class="toggle-label">Finder</div>
-              <input type="checkbox" id="set-button-finder" class="switch" />
-            </label>
-            <div class="hint">Custom buttons run a shell command in the session folder.</div>
-            <div id="custom-button-rows" class="custom-button-rows"></div>
-            <button id="add-custom-button" class="ghost add">Add button</button>
-          </div>
-        </div>
-
-        <div id="panel-appearance" class="settings-panel hidden">
-          <div class="card">
-            <div class="card-title">Theme</div>
-            <div id="theme-picker" class="choice-grid" role="group" aria-label="Theme"></div>
-            <div id="theme-editor" class="theme-editor"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Motion</div>
-            <div class="hint">How much the interface moves. Off removes every transition and entrance. Status indicators keep spinning either way.</div>
-            <div id="motion-picker" class="seg" role="group" aria-label="Animation speed"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Font</div>
-            <div id="font-picker" class="choice-grid three" role="group" aria-label="Interface font"></div>
-            <div class="card-title" style="margin-top: 4px">Code font</div>
-            <div id="mono-picker" class="choice-grid three" role="group" aria-label="Monospace font"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Sidebar</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Show icons</div>
-                <div class="hint">Show a random icon next to each session in the sidebar.</div>
-              </div>
-              <input type="checkbox" id="set-show-icons" class="switch" />
-            </label>
-            <div class="field-grid two plain">
-              <label>Icon pack
-                <select id="set-icon-pack">
-                  <option value="pokemon">Pokemon</option>
-                  <option value="jokers">Jimbo</option>
-                </select>
-              </label>
-            </div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Show context meters</div>
-                <div class="hint">Each session shows how many tokens its context holds. The bar turns amber as it nears the limit and red past it.</div>
-              </div>
-              <input type="checkbox" id="set-show-context" class="switch" />
-            </label>
-            <div id="context-options" class="field-grid two">
-              <label>Red past
-                <select id="set-context-limit">
-                  <option value="100000">100k</option>
-                  <option value="150000">150k</option>
-                  <option value="200000">200k</option>
-                  <option value="300000">300k</option>
-                  <option value="500000">500k</option>
-                </select>
-              </label>
-              <label>Bar scale
-                <select id="set-context-scale">
-                  <option value="200000">200k</option>
-                  <option value="500000">500k</option>
-                  <option value="1000000">1M</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">App icon</div>
-            <div class="field-grid two plain">
-              <label>Dock icon
-                <select id="set-app-icon">
-                  <option value="random">Random each launch</option>
-                  <option value="block">Toy Block</option>
-                  <option value="house">House</option>
-                  <option value="sleepybot">Sleepy Bot</option>
-                </select>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div id="panel-layout" class="settings-panel hidden">
-          <div class="card">
-            <div class="card-title">Workers</div>
-            <div class="hint">How a master and the workers it spawns share the stage. Drag the gap between them to resize, double-click it to reset. The toolbar switches presets too.</div>
-            <div id="layout-grid" class="choice-grid" role="group" aria-label="Layout preset"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Master size</div>
-            <div class="hint">The master's share of the stage in the current preset. Grid gives every pane the same size.</div>
-            <div class="slider-row">
-              <input type="range" id="set-split" class="range" min="20" max="80" step="1" />
-              <span class="val" id="split-val"></span>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Panes</div>
-            <label class="toggle-row">
-              <div>
-                <div class="toggle-label">Double-click a pane header to zoom</div>
-                <div class="hint">Fills the stage with that one session. Press Esc or double-click again to go back.</div>
-              </div>
-              <input type="checkbox" id="set-zoom-dblclick" class="switch" />
-            </label>
-            <div class="field-grid two">
-              <label>Max worker columns
-                <select id="set-max-cols">
-                  <option value="2">2</option>
-                  <option value="3">3</option>
-                  <option value="4">4</option>
-                  <option value="5">5</option>
-                  <option value="6">6</option>
-                </select>
-              </label>
-              <label>Stage padding
-                <select id="set-stage-gap">
-                  <option value="6">Tight</option>
-                  <option value="10">Normal</option>
-                  <option value="16">Roomy</option>
-                </select>
-              </label>
-            </div>
-            <div class="inline-actions">
-              <button type="button" id="reset-layout" class="ghost">Reset sizes</button>
-              <span class="hint">Puts the sidebar, skills rail, and every split back to their defaults.</span>
-            </div>
-          </div>
-        </div>
-
-        <div id="panel-shortcuts" class="settings-panel hidden">
-          <div class="card">
-            <div class="card-title">Keyboard shortcuts</div>
-            <div class="hint">Click a shortcut, then press the new keys. Esc cancels. Shortcuts need ⌘ or Ctrl, or a function key, so typing is never affected.</div>
-            <div id="shortcut-rows" class="shortcut-rows"></div>
-            <div class="inline-actions">
-              <button type="button" id="reset-shortcuts" class="ghost">Reset all</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="panel-accounts" class="settings-panel hidden">
-          <div class="card">
-            <div class="card-title">Claude accounts</div>
-            <div class="hint">Each account signs in on its own and has its own plan usage. Default is your usual Claude Code login in ~/.claude. Added accounts share its CLAUDE.md, settings, skills, agents, commands, and plugins. Pick the active account next to Plan usage in the sidebar.</div>
-            <div id="account-rows" class="account-rows"></div>
-            <form id="add-account" class="add-account">
-              <input id="new-account-label" type="text" spellcheck="false" placeholder="Name, like Work or Personal" />
-              <button type="submit" class="ghost">Add and log in</button>
-            </form>
-          </div>
-
-          <div class="card">
-            <div class="card-title">Reels and Shorts</div>
-            <div class="hint">Sign in to Instagram and YouTube for the Reels panel. Logins stay in Daycare's own browser storage, separate from your regular browser. Disconnect signs out and clears that site's cookies and data.</div>
-            <div id="feed-account-rows" class="feed-account-rows"></div>
-          </div>
-        </div>
-
-        <div id="panel-phone" class="settings-panel hidden">
-          <div id="phone-panel"></div>
-        </div>
-
-        <div id="panel-skills" class="settings-panel hidden">
-          <div id="skills-panel"></div>
-        </div>
-
       </div>
     </section>
   </div>

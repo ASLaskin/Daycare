@@ -3,9 +3,11 @@
 .side-rail {
   position: relative;
   display: flex;
+  gap: 6px;
   height: 100%;
   min-height: 0;
   flex: none;
+  padding: 0 var(--stage-gap) var(--stage-gap) 0;
   font: var(--fs)/1.4 var(--sans);
 }
 
@@ -13,18 +15,14 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 3px;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
+  gap: 2px;
 }
 .side-rail .sr-tabs > button {
   writing-mode: vertical-rl;
-  padding: 10px 4px;
+  padding: 12px 5px;
   background: transparent;
-  border: 1px solid var(--line);
   border-radius: var(--r-sm);
-  color: var(--muted);
+  color: var(--faint);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -32,11 +30,12 @@
 .side-rail .sr-tabs > button:hover { background: var(--panel-2); color: var(--text); }
 .side-rail .sr-tabs > button:active { transform: none; }
 .side-rail .sr-tabs > button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--accent) 22%, var(--panel-3));
-  border-color: var(--accent);
+  background: var(--panel-3);
   color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
+/* Matches the session panes beside it */
 .side-rail .sr-panel {
   display: none;
   position: relative;
@@ -46,20 +45,22 @@
   min-height: 0;
   flex-direction: column;
   padding: 12px 10px 10px;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
+  background: var(--glass-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
 }
 .side-rail.open .sr-panel { display: flex; }
 
 .work { position: relative; container-type: size; }
-.side-rail.wide { position: absolute; inset: 0; z-index: 5; }
-.side-rail.wide .sr-panel { flex: 1; width: auto; max-width: none; animation: none; }
+/* Covers the stage, so stays solid */
+.side-rail.wide { position: absolute; inset: 0; z-index: 5; padding-left: var(--stage-gap); background: var(--bg); }
+.side-rail.wide .sr-panel { flex: 1; width: auto; max-width: none; animation: none; background: var(--panel); }
 .side-rail.wide .sr-handle { display: none; }
 
 .side-rail .sr-body { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 8px; }
 .side-rail .sr-body.on { display: flex; }
 
-.side-rail .sr-handle { position: absolute; left: -4px; top: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 3; }
+.side-rail .sr-handle { position: absolute; left: -6px; top: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 3; }
 .side-rail .sr-handle::after { content: ""; position: absolute; inset: 0 3px; background: var(--accent); opacity: 0; transition: opacity var(--t) var(--ease); }
 .side-rail .sr-handle:hover::after, .side-rail .sr-handle.dragging::after { opacity: 0.7; transition-delay: 120ms; }
 

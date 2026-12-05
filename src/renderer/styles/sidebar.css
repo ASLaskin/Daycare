@@ -2,7 +2,7 @@
 
 .sidebar {
   position: relative;
-  background: var(--panel);
+  background: var(--glass-panel);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;

@@ -34,13 +34,3 @@ export const thinking = (s: ChatSession, ev: ChatEventOf<"thinking">) => {
   }
   stick(s)
 }
-
-export const settleThinking = (s: ChatSession) => {
-  const b = s.liveThink
-  if (!b) {
-    return
-  }
-  b.el.classList.remove("live")
-  b.label.textContent = "Thought"
-  s.liveThink = null
-}

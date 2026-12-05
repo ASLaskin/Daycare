@@ -9,7 +9,7 @@ const message = (s: CoordinatorStatus): { readonly title: string; readonly body:
   switch (s.state) {
     case "mismatch":
       return {
-        title: "Daycare and its coordinator are different versions",
+        title: "Daycare and its coordinator are different builds",
         body: `Daycare ${s.app}, coordinator ${s.coordinator}. Running sessions continue until you restart the coordinator. Restarting interrupts any work in progress; you can continue each session afterwards.`,
       }
     case "incompatible":

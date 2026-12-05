@@ -162,6 +162,7 @@
     "effort": "high",
     "chatModel": "sonnet",
     "chatEffort": "low",
+    "masterMode": false,
     "permissionMode": "acceptEdits",
     "models": [
       {

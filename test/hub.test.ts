@@ -631,7 +631,7 @@ test("media a tool writes under the session's cwd becomes a media event and is s
   const update = fake.launches[0]!.update
   update({ type: "event", event: { kind: "tool-start", toolUseId: asToolUseId("w"), name: "Write", title: "", input: { file_path: path.join(dir, "chart.png") }, parentToolUseId: null } })
   fs.writeFileSync(path.join(dir, "chart.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]))
-  update({ type: "event", event: { kind: "tool-end", toolUseId: asToolUseId("w"), isError: false, content: "ok", structured: null } })
+  update({ type: "event", event: { kind: "tool-end", toolUseId: asToolUseId("w"), isError: false, content: "ok", structured: null, images: [] } })
   expect(media).toEqual(["chart.png"])
   expect(hub.media(id).map((m) => [m.name, m.mimeType])).toEqual([["chart.png", "image/png"]])
   expect(hub.resolveMedia(id, path.join(dir, "chart.png"))?.entry).toBe(3)

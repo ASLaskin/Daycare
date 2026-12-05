@@ -6,7 +6,7 @@ import path from "node:path"
 import { AppPaths } from "../src/main/AppPaths.ts"
 import { SettingsStore } from "../src/main/settings/SettingsStore.ts"
 import { asDirPath, type DirPath } from "../src/shared/ids.ts"
-import { baseSettings, mergeSettings, type Settings } from "../src/shared/settings.ts"
+import { baseSettings, mergeSettings, type Settings, windowOpacityOf } from "../src/shared/settings.ts"
 
 const defaults: Settings = { ...baseSettings, locations: [{ label: "Home", path: asDirPath("/home") }] }
 
@@ -66,5 +66,13 @@ describe("SettingsStore", () => {
     const s = await withStore(userData, SettingsStore.use((st) => st.get))
     expect([s.masterModel, s.workerModel, s.autoWorkerModel]).toEqual(["haiku", "master", false])
     expect([s.masterEffort, s.workerEffort, s.autoWorkerEffort]).toEqual(["", "master", false])
+  })
+})
+
+describe("windowOpacityOf", () => {
+  test("keeps the window from going fully see through or past solid", () => {
+    expect(windowOpacityOf({ windowOpacity: 0 })).toBe(0.3)
+    expect(windowOpacityOf({ windowOpacity: 0.6 })).toBe(0.6)
+    expect(windowOpacityOf({ windowOpacity: 4 })).toBe(1)
   })
 })

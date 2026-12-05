@@ -42,6 +42,8 @@ public struct Catalog: Codable, Hashable, Sendable {
   // Plain chat defaults; nil from older desktops
   public var chatModel: String?
   public var chatEffort: String?
+  // New sessions start as masters; nil from older desktops
+  public var masterMode: Bool?
   public var permissionMode: PermissionMode
   public var models: [Choice]
   public var efforts: [Choice]
@@ -49,7 +51,7 @@ public struct Catalog: Codable, Hashable, Sendable {
   public init(
     locations: [Location], accounts: [Account], activeAccount: AccountId, defaultLocation: DirPath?,
     provider: Provider, model: String, effort: String, chatModel: String? = nil, chatEffort: String? = nil,
-    permissionMode: PermissionMode, models: [Choice], efforts: [Choice]
+    masterMode: Bool? = nil, permissionMode: PermissionMode, models: [Choice], efforts: [Choice]
   ) {
     self.locations = locations
     self.accounts = accounts
@@ -60,6 +62,7 @@ public struct Catalog: Codable, Hashable, Sendable {
     self.effort = effort
     self.chatModel = chatModel
     self.chatEffort = chatEffort
+    self.masterMode = masterMode
     self.permissionMode = permissionMode
     self.models = models
     self.efforts = efforts

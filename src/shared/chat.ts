@@ -37,6 +37,8 @@ export const ChatEvent = Schema.Union([
     isError: Schema.Boolean,
     content: Schema.String,
     structured: Schema.NullOr(Schema.Json),
+    // Images the tool returned, such as screenshots, saved as files
+    images: Schema.Array(FilePath).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   }),
   event("task", {
     taskId: TaskId,

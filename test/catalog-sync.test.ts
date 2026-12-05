@@ -46,6 +46,7 @@ describe("catalogOf", () => {
     expect(catalog.effort).toBe("high")
     expect(catalog.chatModel).toBe(baseSettings.chatModel)
     expect(catalog.chatEffort).toBe(baseSettings.chatEffort)
+    expect(catalog.masterMode).toBe(baseSettings.newMasterMode)
     expect(catalog.iconPack).toBe(baseSettings.iconPack)
     expect(catalog.randomNames).toBe(baseSettings.randomNames)
     expect(catalog.models).toEqual(CATALOG_MODELS)

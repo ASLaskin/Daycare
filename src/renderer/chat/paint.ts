@@ -1,67 +1,113 @@
-// Small drawing editor that attaches its PNG like an uploaded image.
+// Paint mode: a drawing editor that attaches its PNG like an uploaded image.
 
 import { el } from "../dom.ts"
 import { toast } from "../toast.ts"
 import { addFiles } from "./attachments.ts"
-import { button } from "./controls.ts"
+import { paintBar, TEXT_SIZE, TOOLS } from "./paint-bar.ts"
+import { CANVAS_WIDTH, canvasToPng, context, pointAt, renderScene, setupCanvas, strokeSegment } from "./paint-canvas.ts"
+import { openTextEditor, type TextEditor } from "./paint-editor.ts"
 import {
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
-  canvasToPng,
-  clearCanvas,
-  drawText,
+  commit,
+  emptyHistory,
+  type History,
+  newTextId,
   type PaintTool,
-  pointAt,
-  strokeSegment,
-} from "./paint-canvas.ts"
+  type Point,
+  putText,
+  redo,
+  sameText,
+  type Scene,
+  type StrokeTool,
+  type TextItem,
+  undo,
+} from "./paint-scene.ts"
+import { textAt } from "./paint-text.ts"
 import type { ChatSession } from "./types.ts"
 
-const TOOLS: ReadonlyArray<{ readonly id: PaintTool; readonly label: string }> = [
-  { id: "pen", label: "Pen" },
-  { id: "eraser", label: "Eraser" },
-  { id: "text", label: "Text" },
-]
+const NEW_TEXT_WIDTH = 320
+// Pointer travel below this is a click, not a drag
+const CLICK_SLOP = 3
+
+interface Editing {
+  readonly editor: TextEditor
+  // Null for a box that is not in the scene yet
+  readonly original: TextItem | null
+}
+
+type Gesture =
+  | { readonly kind: "stroke"; readonly tool: StrokeTool; readonly points: Array<Point> }
+  | { readonly kind: "move"; readonly item: TextItem; readonly from: Point; moved: Point | null }
+
+const isMod = (e: KeyboardEvent) => e.metaKey || e.ctrlKey
+
+const movedText = (g: Extract<Gesture, { kind: "move" }>): TextItem =>
+  g.moved ? { ...g.item, at: { x: g.item.at.x + g.moved.x - g.from.x, y: g.item.at.y + g.moved.y - g.from.y } } : g.item
 
 export const openPaint = (s: ChatSession) => {
   const overlay = el("div", "paint")
+  overlay.tabIndex = -1
   const card = el("div", "paint-card")
   const canvas = el("canvas", "paint-canvas")
-  canvas.width = CANVAS_WIDTH
-  canvas.height = CANVAS_HEIGHT
-  clearCanvas(canvas)
+  setupCanvas(canvas)
   const stage = el("div", "paint-stage")
   stage.append(canvas)
 
+  let history: History = emptyHistory
   let tool: PaintTool = "pen"
-  const toolButtons = TOOLS.map((t) => {
-    const b = button("paint-tool", t.label)
-    b.addEventListener("click", () => {
-      tool = t.id
-      toolButtons.forEach((other, i) => other.classList.toggle("active", TOOLS[i]?.id === tool))
-    })
-    return b
-  })
-  toolButtons[0]?.classList.add("active")
+  let textSize = TEXT_SIZE.initial
+  let editing: Editing | null = null
+  let gesture: Gesture | null = null
+
+  const scene = (): Scene => history.present
+
+  const redraw = () => {
+    const hidden = editing ? editing.editor.item().id : null
+    const drag = gesture?.kind === "move" ? movedText(gesture) : null
+    renderScene(canvas, drag ? putText(scene(), drag) : scene(), hidden)
+    bar.showHistory(history.past.length > 0, history.future.length > 0)
+  }
+
+  const apply = (next: History) => {
+    history = next
+    redraw()
+  }
+
+  const finishText = () => {
+    if (!editing) {
+      return
+    }
+    const { editor, original } = editing
+    editing = null
+    const item = editor.close()
+    const unchanged = original !== null && sameText(original, item)
+    apply(unchanged ? history : commit(history, putText(scene(), item)))
+    overlay.focus()
+  }
+
+  const editText = (item: TextItem, original: TextItem | null) => {
+    finishText()
+    textSize = item.size
+    bar.showSize(textSize)
+    editing = { editor: openTextEditor(stage, canvas, item), original }
+    redraw()
+  }
+
+  const setTool = (next: PaintTool) => {
+    finishText()
+    tool = next
+    bar.showTool(tool)
+    canvas.dataset["tool"] = tool
+  }
 
   const close = () => {
-    document.removeEventListener("keydown", onKey, true)
+    window.removeEventListener("keydown", onKey, true)
+    resizeWatch.disconnect()
     overlay.remove()
     s.input.focus()
   }
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && !(e.target instanceof HTMLTextAreaElement)) {
-      e.preventDefault()
-      e.stopPropagation()
-      close()
-    }
-  }
 
-  const clear = button("paint-action", "Clear")
-  clear.addEventListener("click", () => clearCanvas(canvas))
-  const cancel = button("paint-action", "Cancel")
-  cancel.addEventListener("click", close)
-  const done = button("paint-action paint-done", "Done")
-  done.addEventListener("click", async () => {
+  const done = async () => {
+    finishText()
     const blob = await canvasToPng(canvas)
     if (!blob) {
       toast("Could not save the drawing.")
@@ -69,85 +115,128 @@ export const openPaint = (s: ChatSession) => {
     }
     close()
     await addFiles(s, [new File([blob], "drawing.png", { type: "image/png" })])
+  }
+
+  const step = (move: (h: History) => History) => {
+    finishText()
+    apply(move(history))
+  }
+
+  const bar = paintBar({
+    tool: setTool,
+    size: (size) => {
+      textSize = size
+      editing?.editor.setSize(size)
+      editing?.editor.focus()
+    },
+    undo: () => step(undo),
+    redo: () => step(redo),
+    clear: () => step((h) => (h.present.length ? commit(h, []) : h)),
+    cancel: close,
+    done: () => void done(),
   })
 
-  const bar = el("div", "paint-bar")
-  const tools = el("div", "paint-tools")
-  tools.append(...toolButtons)
-  const actions = el("div", "paint-actions")
-  actions.append(clear, cancel, done)
-  bar.append(tools, actions)
-
-  let last: { x: number; y: number } | null = null
-  canvas.addEventListener("pointerdown", (e) => {
-    const at = pointAt(canvas, e)
-    if (tool === "text") {
+  // Paint mode owns the keyboard: app shortcuts and the prompt never see keys
+  const onKey = (e: KeyboardEvent) => {
+    e.stopPropagation()
+    if (isMod(e) && e.key === "Enter") {
       e.preventDefault()
-      placeText(stage, canvas, at, e)
+      void done()
+      return
+    }
+    if (editing && e.target instanceof HTMLTextAreaElement) {
+      if (e.key === "Escape" || (e.key === "Enter" && !e.shiftKey)) {
+        e.preventDefault()
+        finishText()
+      }
+      return
+    }
+    const key = e.key.toLowerCase()
+    if (isMod(e) && (key === "z" || key === "y")) {
+      e.preventDefault()
+      step(key === "y" || e.shiftKey ? redo : undo)
+      return
+    }
+    if (e.key === "Escape") {
+      e.preventDefault()
+      close()
+      return
+    }
+    const picked = !isMod(e) && !e.altKey ? TOOLS.find((t) => t.key === key) : undefined
+    if (picked && !(e.target instanceof HTMLInputElement)) {
+      e.preventDefault()
+      setTool(picked.id)
+    }
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault()
+    const at = pointAt(canvas, e)
+    if (editing) {
+      finishText()
       return
     }
     canvas.setPointerCapture(e.pointerId)
-    last = at
-    strokeSegment(canvas, tool, at, at)
+    if (tool !== "text") {
+      gesture = { kind: "stroke", tool, points: [at] }
+      strokeSegment(canvas, tool, at, at)
+      return
+    }
+    const ctx = context(canvas)
+    const hit = ctx ? textAt(ctx, scene(), at) : null
+    if (hit) {
+      gesture = { kind: "move", item: hit, from: at, moved: null }
+      return
+    }
+    const width = Math.max(80, Math.min(NEW_TEXT_WIDTH, CANVAS_WIDTH - at.x - 8))
+    editText({ kind: "text", id: newTextId(), at, width, size: textSize, text: "" }, null)
   })
+
   canvas.addEventListener("pointermove", (e) => {
-    if (!last || tool === "text") {
+    if (!gesture) {
       return
     }
     const at = pointAt(canvas, e)
-    strokeSegment(canvas, tool, last, at)
-    last = at
-  })
-  const stop = () => {
-    last = null
-  }
-  canvas.addEventListener("pointerup", stop)
-  canvas.addEventListener("pointercancel", stop)
-  overlay.addEventListener("mousedown", (e) => {
-    if (e.target === overlay) {
-      close()
-    }
-  })
-  document.addEventListener("keydown", onKey, true)
-
-  card.append(bar, stage)
-  overlay.append(card)
-  document.body.append(overlay)
-}
-
-// Floating text box that is drawn onto the canvas on commit
-const placeText = (stage: HTMLElement, canvas: HTMLCanvasElement, at: { x: number; y: number }, e: PointerEvent) => {
-  stage.querySelector(".paint-text")?.dispatchEvent(new Event("blur"))
-  const box = el("textarea", "paint-text")
-  box.rows = 1
-  box.setAttribute("aria-label", "Text")
-  const stageRect = stage.getBoundingClientRect()
-  box.style.left = `${e.clientX - stageRect.left}px`
-  box.style.top = `${e.clientY - stageRect.top}px`
-  let committed = false
-  const commit = () => {
-    if (committed) {
+    if (gesture.kind === "stroke") {
+      const last = gesture.points.at(-1) ?? at
+      strokeSegment(canvas, gesture.tool, last, at)
+      gesture.points.push(at)
       return
     }
-    committed = true
-    if (box.value.trim()) {
-      drawText(canvas, box.value, at)
-    }
-    box.remove()
-  }
-  box.addEventListener("blur", commit)
-  box.addEventListener("keydown", (ev) => {
-    ev.stopPropagation()
-    if (ev.key === "Enter" && !ev.shiftKey) {
-      ev.preventDefault()
-      commit()
-    }
-    if (ev.key === "Escape") {
-      ev.preventDefault()
-      committed = true
-      box.remove()
+    if (gesture.moved || Math.hypot(at.x - gesture.from.x, at.y - gesture.from.y) > CLICK_SLOP) {
+      gesture.moved = at
+      redraw()
     }
   })
-  stage.append(box)
-  box.focus()
+
+  const endGesture = () => {
+    const g = gesture
+    gesture = null
+    if (!g) {
+      return
+    }
+    if (g.kind === "stroke") {
+      apply(commit(history, [...scene(), { kind: "stroke", tool: g.tool, points: g.points }]))
+      return
+    }
+    if (!g.moved) {
+      editText(g.item, g.item)
+      return
+    }
+    apply(commit(history, putText(scene(), movedText(g))))
+  }
+  canvas.addEventListener("pointerup", endGesture)
+  canvas.addEventListener("pointercancel", endGesture)
+
+  const resizeWatch = new ResizeObserver(() => editing?.editor.layout())
+  resizeWatch.observe(canvas)
+
+  card.append(bar.bar, stage)
+  overlay.append(card)
+  document.body.append(overlay)
+  window.addEventListener("keydown", onKey, true)
+  setTool("pen")
+  bar.showSize(textSize)
+  redraw()
+  overlay.focus()
 }

@@ -32,6 +32,8 @@ export interface ToolCard {
   readonly note: HTMLElement
   readonly body: HTMLElement
   readonly kids: HTMLElement
+  // Images the tool returned, shown without expanding
+  readonly shots: HTMLElement
   input: Json
   done: boolean
   open: boolean

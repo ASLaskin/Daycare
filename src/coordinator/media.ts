@@ -43,7 +43,7 @@ export const candidatesOf = (event: ChatEvent): ReadonlyArray<string> => {
       case "tool-start":
         return stringsIn(event.input).flatMap(pathsAndNames)
       case "tool-end":
-        return pathsAndNames(event.content)
+        return [...event.images, ...pathsAndNames(event.content)]
       case "text":
         return pathsAndNames(event.text)
       default:

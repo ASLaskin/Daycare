@@ -5,14 +5,14 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font: var(--fs)/1.45 var(--sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
 }
-html { color-scheme: var(--scheme); }
+html { color-scheme: var(--scheme); background: var(--glass-bg); }
 html[data-font="inter"] body { font-feature-settings: "cv11", "ss03", "calt"; }
 
 /* Window colour shows until the theme applies */

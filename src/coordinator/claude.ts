@@ -3,7 +3,7 @@
 import { type CanUseTool, type Options, type PermissionResult, type PermissionUpdate, query, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 import type { ChildProcess } from "node:child_process"
 import { withConfigDir } from "../main/accounts/paths.ts"
-import { StreamNormalizer } from "../main/chat/normalize.ts"
+import { noToolImages, type SaveToolImages, StreamNormalizer } from "../main/chat/normalize.ts"
 import { toolTitle } from "../main/chat/content.ts"
 import type { ChatEvent } from "../shared/chat.ts"
 import type { ChatImage } from "../shared/images.ts"
@@ -49,6 +49,7 @@ export const startClaude = (
   update: (u: ProviderUpdate) => void,
   run: QueryFn = query,
   options: LaunchOptions = DEFAULT_LAUNCH,
+  saveImages: SaveToolImages = noToolImages,
 ): ProviderHandle => {
   const nativeId = session.nativeId
   if (!nativeId) {
@@ -175,7 +176,7 @@ export const startClaude = (
     update({ type: "error", message: `claude reported session ${reported}, expected ${nativeId}` })
   }
 
-  const normalizer = new StreamNormalizer(session.cwd)
+  const normalizer = new StreamNormalizer(session.cwd, saveImages)
   void (async () => {
     try {
       for await (const message of q) {

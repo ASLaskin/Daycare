@@ -3,7 +3,8 @@
 import { mkdirSync, statSync } from "node:fs"
 import path from "node:path"
 import pkg from "../../package.json" with { type: "json" }
-import { asDirPath, asFilePath, type FilePath } from "../shared/ids.ts"
+import { buildVersion } from "../shared/build.ts"
+import { asDirPath, asFilePath, type FilePath, type SessionId } from "../shared/ids.ts"
 import { startClaude } from "./claude.ts"
 import { startCodex } from "./codex.ts"
 import { mobileDir } from "./gateway/config.ts"
@@ -19,6 +20,7 @@ import { pollBattery } from "./power/battery.ts"
 import { runtimeDir } from "../shared/runtime.ts"
 import { AlreadyRunning, listen } from "./server.ts"
 import { openStore } from "./store.ts"
+import { removeToolImages, toolImageSaver, toolImagesDir } from "./toolImages.ts"
 import type { Database } from "bun:sqlite"
 
 // Tells the service supervisor not to restart
@@ -41,12 +43,16 @@ const executable = (name: string): FilePath => {
   return file
 }
 
+const dataDir = () => path.dirname(absolute("DAYCARE_DB"))
+
 const launch: Launch = (session, update, options) =>
   session.provider === "codex"
     ? startCodex(session, executable("DAYCARE_CODEX"), update)
-    : startClaude(session, executable("DAYCARE_CLAUDE"), update, undefined, options)
+    : startClaude(session, executable("DAYCARE_CLAUDE"), update, undefined, options, toolImageSaver(toolImagesDir(dataDir()), session.id))
 
 const mac = process.platform === "darwin"
+
+const version = buildVersion(pkg.version, import.meta.path)
 
 const main = async () => {
   const dir = runtimeDir(process.env)
@@ -59,14 +65,15 @@ const main = async () => {
     dir,
     () => {
       store = openStore(db)
-      hub = makeHub(store, launch, mac ? { assertion: caffeinate() } : { assertion: noAssertion, powerUnsupported: "Keep awake needs macOS" })
+      const onRemoved = (id: SessionId) => removeToolImages(toolImagesDir(dataDir()), id)
+      hub = makeHub(store, launch, mac ? { assertion: caffeinate(), onRemoved } : { assertion: noAssertion, powerUnsupported: "Keep awake needs macOS", onRemoved })
       return hub
     },
-    pkg.version,
+    version,
     undefined,
     pairingRoute(() => gateway),
   )
-  console.log(`daycare coordinator ${pkg.version} on ${dir}`)
+  console.log(`daycare coordinator ${version} on ${dir}`)
   const battery = mac ? pollBattery((reading) => hub?.battery(reading)) : null
   const transport = http2Transport()
   gateway = makeGateway({
@@ -74,7 +81,7 @@ const main = async () => {
     db: store!,
     dir: mobileDir(process.env, db),
     attachments: asDirPath(path.join(path.dirname(db), "attachments")),
-    version: pkg.version,
+    version,
     tailscale: makeTailscale(process.env),
     push: makePush({ hub: hub!, devices: makeDevices(store!), transport }),
   })

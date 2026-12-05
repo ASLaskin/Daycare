@@ -34,6 +34,8 @@ export type Layout = typeof Layout.Type
 
 export const Settings = Schema.Struct({
   askOnNew: Schema.Boolean,
+  // New sessions start as masters; false starts plain chats
+  newMasterMode: Schema.Boolean,
   randomNames: Schema.Boolean,
   doneSounds: Schema.Boolean,
   showIcons: Schema.Boolean,
@@ -66,6 +68,10 @@ export const Settings = Schema.Struct({
   motion: Motion,
   font: Font,
   monoFont: MonoFont,
+  // Window background opacity, 1 is solid
+  windowOpacity: Schema.Finite,
+  // Blurs what shows through a see through window
+  windowBlur: Schema.Boolean,
   // Built in or custom theme id, or the draft
   theme: ThemeId,
   customThemes: CustomThemes,
@@ -95,6 +101,7 @@ export type Settings = typeof Settings.Type
 // Defaults without machine specific locations
 export const baseSettings: Omit<Settings, "locations"> = {
   askOnNew: false,
+  newMasterMode: true,
   randomNames: true,
   doneSounds: true,
   showIcons: true,
@@ -122,6 +129,8 @@ export const baseSettings: Omit<Settings, "locations"> = {
   motion: "normal",
   font: "system",
   monoFont: "system",
+  windowOpacity: 1,
+  windowBlur: false,
   theme: GRAPHITE.id,
   customThemes: [],
   themeDraft: null,
@@ -140,6 +149,10 @@ export const baseSettings: Omit<Settings, "locations"> = {
   accounts: [],
   activeAccount: DEFAULT_ACCOUNT,
 }
+
+const MIN_WINDOW_OPACITY = 0.3
+
+export const windowOpacityOf = (s: Pick<Settings, "windowOpacity">) => Math.min(1, Math.max(MIN_WINDOW_OPACITY, s.windowOpacity))
 
 // Defaults overlaid with each decodable field of raw
 export const mergeSettings = (defaults: Settings, raw: Json | undefined): Settings => {

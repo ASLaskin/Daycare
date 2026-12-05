@@ -1,4 +1,7 @@
 import type { ChatEventOf } from "../../shared/chat.ts"
+import type { FilePath } from "../../shared/ids.ts"
+import { mediaUrl } from "../../shared/media.ts"
+import { resolvePaths } from "../attachments/resolve.ts"
 import { el } from "../dom.ts"
 import { capTools } from "./caps.ts"
 import { wireToggle } from "./controls.ts"
@@ -6,8 +9,8 @@ import { appendDiff } from "./diff.ts"
 import { cap, oneLine, rec, str } from "./format.ts"
 import { contentText, prettyInput, toolLabel } from "./labels.ts"
 import { stick } from "./scroll.ts"
-import { settleThinking } from "./thinking.ts"
-import { ensureTurn } from "./turn.ts"
+import { srcThumb } from "./thumbs.ts"
+import { ensureTurn, settleThinking } from "./turn.ts"
 import type { ChatSession, ToolCard } from "./types.ts"
 
 const section = (parent: HTMLElement, label: string, node: HTMLElement) => {
@@ -84,8 +87,10 @@ const newCard = (ev: ChatEventOf<"tool-start">): ToolCard => {
   head.append(el("span", "chat-tool-status"), el("span", "chat-tool-name", l.name), arg, noteEl, el("span", "chat-chev", "›"))
   const body = el("div", "chat-tool-body")
   const kids = el("div", "chat-tool-kids")
-  wrap.append(head, body, kids)
-  const card: ToolCard = { wrap, head, arg, note: noteEl, body, kids, input: ev.input, done: false, open: false, isError: false, content: "", structured: null }
+  const shots = el("div", "chat-thumbs chat-tool-shots")
+  shots.hidden = true
+  wrap.append(head, shots, body, kids)
+  const card: ToolCard = { wrap, head, arg, note: noteEl, body, kids, shots, input: ev.input, done: false, open: false, isError: false, content: "", structured: null }
   wireToggle(head, body, () => renderToolBody(card))
   head.addEventListener("click", () => {
     card.open = head.getAttribute("aria-expanded") === "true"
@@ -120,6 +125,18 @@ export const toolStart = (s: ChatSession, ev: ChatEventOf<"tool-start">) => {
   stick(s)
 }
 
+// Thumbnails of returned images; checking them allows serving the files
+const showShots = async (s: ChatSession, card: ToolCard, images: ReadonlyArray<FilePath>) => {
+  const found = await resolvePaths(s.cwd, images)
+  const paths = images.filter((p) => found.some((r) => r.path === p))
+  if (!paths.length) {
+    return
+  }
+  card.shots.replaceChildren(...paths.map((p, i) => srcThumb(mediaUrl(p), paths.length > 1 ? `Screenshot ${i + 1}` : "Screenshot")))
+  card.shots.hidden = false
+  stick(s)
+}
+
 export const toolEnd = (s: ChatSession, ev: ChatEventOf<"tool-end">) => {
   const card = s.tools.get(ev.toolUseId)
   if (!card) {
@@ -141,6 +158,9 @@ export const toolEnd = (s: ChatSession, ev: ChatEventOf<"tool-end">) => {
   }
   if (card.open) {
     renderToolBody(card)
+  }
+  if (ev.images.length) {
+    void showShots(s, card, ev.images)
   }
   stick(s)
 }

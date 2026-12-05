@@ -25,7 +25,8 @@ import { makeUsageSync } from "./usage.ts"
 import { makeAlerts } from "./alerts.ts"
 import { connect } from "./client.ts"
 import { restartCoordinator, startCoordinator } from "./launch.ts"
-import { coordinatorSetup } from "./paths.ts"
+import { buildVersion } from "../../shared/build.ts"
+import { coordinatorSetup, scriptPath } from "./paths.ts"
 import { makePhone, Phone } from "./Phone.ts"
 import { pick, view } from "./view.ts"
 import { makeWorkerModelsSync } from "./workerModels.ts"
@@ -45,13 +46,14 @@ const restored = (h: SessionHistory): Array<ChatEvent> => {
   return h.evicted ? [{ kind: "history-evicted" }, ...h.events] : [...h.events]
 }
 
-const make = (version: string) =>
+const make = (appVersion: string) =>
   Effect.gen(function* () {
     const ui = yield* Ui
     const settingsStore = yield* SettingsStore
     const accounts = yield* Accounts
     const usage = yield* Usage
     const { appRoot, home, userData } = yield* AppPaths
+    const version = buildVersion(appVersion, scriptPath(appRoot))
     // Why the coordinator failed to start
     let launchError: string | null = null
     const setup = () => coordinatorSetup(appRoot, home)

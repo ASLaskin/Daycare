@@ -21,3 +21,7 @@
 .project-path { color: var(--muted); font-family: var(--mono); font-size: 12px; margin-right: 4px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toolbar .divider { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
 .project-buttons { display: contents; }
+.toolbar-title { display: none; font-weight: 600; font-size: 13px; }
+body.settings-open .toolbar-controls.project { visibility: visible; }
+body.settings-open .toolbar-title { display: inline; }
+body.settings-open .project-path, body.settings-open .project-buttons { display: none; }
