@@ -144,6 +144,7 @@ export const makePush = ({ hub, devices, transport, now = Date.now }: PushDeps) 
       case "catalog":
       case "usage":
       case "groups":
+      case "notes":
         return false
     }
   }

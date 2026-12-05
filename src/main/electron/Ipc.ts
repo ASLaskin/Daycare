@@ -19,6 +19,7 @@ import { FeedAccounts } from "../feed/FeedAccounts.ts"
 import { prepareImages } from "../chat/images.ts"
 import { runCommand } from "../projects/command.ts"
 import { githubPage } from "../projects/github.ts"
+import { Notes } from "../coordinator/Notes.ts"
 import { Phone } from "../coordinator/Phone.ts"
 import { Power } from "../power/Power.ts"
 import { ClaudeBinary } from "../sessions/Claude.ts"
@@ -43,6 +44,7 @@ export const Ipc = Layer.effectDiscard(
     const power = yield* Power
     const feed = yield* FeedAccounts
     const phone = yield* Phone
+    const notes = yield* Notes
     const skills = yield* Skills
     const updater = yield* Updater
     const ui = yield* Ui
@@ -128,6 +130,11 @@ export const Ipc = Layer.effectDiscard(
       "phone:rotate": () => phone.rotate,
       "phone:setup": () => phone.setup,
       "phone:pushes": (enabled) => phone.setPushes(enabled),
+
+      "notes:list": (query) => notes.list(query),
+      "notes:add": (note) => notes.add(note),
+      "notes:remove": (id) => notes.remove(id),
+      "notes:promote": (id) => notes.promote(id),
 
       "skills:list": () => withProjectDirs((dirs) => skills.list(dirs)),
       "skills:set": (input) => withProjectDirs((dirs) => skills.setState(input, dirs)),

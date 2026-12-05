@@ -8,6 +8,7 @@ import { AgentOptions, type SessionState, StoredSession, WorkerEfforts, WorkerMo
 import type { FilePath, SessionId } from "../shared/ids.ts"
 import { type Json, parseJson } from "../shared/json.ts"
 import { baseSettings, KeepAwake } from "../shared/settings.ts"
+import { deleteMissionNotes, NOTES_MIGRATION } from "./noteStore.ts"
 
 const MIGRATIONS = [
   `CREATE TABLE sessions (
@@ -72,6 +73,7 @@ const MIGRATIONS = [
   );`,
   `ALTER TABLE sessions ADD COLUMN master_mode INTEGER NOT NULL DEFAULT 0;
   UPDATE sessions SET master_mode = 1 WHERE role = 'master';`,
+  NOTES_MIGRATION,
 ]
 
 // Active sessions become interrupted, attempted creations incomplete
@@ -209,10 +211,11 @@ export const interrupt = (db: Database, id: SessionId) => {
   db.query(`${INTERRUPT} AND id = $id`).run({ id })
 }
 
-// Deletes a session record and its history
+// Deletes a session record, its history and mission notes
 export const deleteSession = (db: Database, id: SessionId) =>
   db.transaction(() => {
     db.query("DELETE FROM history WHERE session_id = $id").run({ id })
+    deleteMissionNotes(db, id)
     db.query("DELETE FROM sessions WHERE id = $id").run({ id })
   })()
 

@@ -169,18 +169,19 @@ test("a bubblewrap warning before the thread makes the thread and every turn unt
   expect(notices(updates).filter((n) => n.startsWith("Codex cannot enforce")).length).toBe(1)
 })
 
-test("a master's thread carries the Daycare bridge; a worker's carries only its prompt", async () => {
+test("a master's thread carries the master bridge; a worker's the worker bridge", async () => {
   const m = start("creating")
   await m.handle.input("hi")
   const mParams = m.received().find((r) => r.method === "thread/start")?.params
   const daycare = (mParams?.["config"] as { mcp_servers: { daycare: { command: string; args: Array<string>; tool_timeout_sec: number } } } | undefined)?.mcp_servers.daycare
-  expect([daycare?.command, daycare?.args[1], daycare?.tool_timeout_sec]).toEqual([process.execPath, "s", 1800])
+  expect([daycare?.command, daycare?.args.slice(1), daycare?.tool_timeout_sec]).toEqual([process.execPath, ["s", "master"], 1800])
   expect(String(mParams?.["developerInstructions"])).toStartWith("You are a master session")
 
   const w = start("creating", null, {}, "default", { role: "worker", masterMode: false })
   await w.handle.input("hi")
   const wParams = w.received().find((r) => r.method === "thread/start")?.params
-  expect(wParams?.["config"]).toBeUndefined()
+  const wDaycare = (wParams?.["config"] as { mcp_servers: { daycare: { args: Array<string> } } } | undefined)?.mcp_servers.daycare
+  expect(wDaycare?.args.slice(1)).toEqual(["s", "worker"])
   expect(String(wParams?.["developerInstructions"])).toStartWith("You are a worker session")
 })
 

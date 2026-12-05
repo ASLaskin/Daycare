@@ -21,6 +21,10 @@ export const MASTER_PROMPT = [
   "transcripts, only concise summaries.",
   "When a phase is done and new work starts, archive the earlier workers you no",
   "longer need with archive_subagent so the user's view stays tidy.",
+  "Before spawning workers, post the context they all need (key files, conventions,",
+  "decisions) once with post_note instead of repeating it in every task; workers read",
+  "notes first. Notes workers post reach you after your tool calls, or via read_notes.",
+  "Use scope project only for facts that stay true for this folder in future missions.",
 ].join(" ")
 
 export const WORKER_PROMPT = [
@@ -28,6 +32,10 @@ export const WORKER_PROMPT = [
   "Complete the task you were given. The user may also talk to you directly.",
   "When you finish, end with a concise summary of what you did and where any",
   "output lives; the master reads only that summary.",
+  "Call read_notes before you start: the master and other workers may already have",
+  "found what you need. When you learn something another agent would otherwise",
+  "rediscover (where code lives, a convention, a gotcha), share it with post_note.",
+  "New notes may also arrive after your tool calls.",
 ].join(" ")
 
 // Appended system prompt; none for a plain session

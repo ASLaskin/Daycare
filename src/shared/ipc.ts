@@ -10,6 +10,7 @@ import { SessionGroup } from "./groups.ts"
 import { AccountId, DirPath, type FilePath, type HttpUrl, RequestId, SessionId } from "./ids.ts"
 import { OpenCommand } from "./topButtons.ts"
 import type { PairingInfo, PairingStatus } from "./mobile.ts"
+import { NewNote, NoteId, type NotesListing, NotesQuery } from "./notes.ts"
 import type { PowerStatus } from "./power.ts"
 import { NewMaster, type SessionView } from "./session.ts"
 import type { FeedAccount } from "./feed.ts"
@@ -82,6 +83,11 @@ export const Invoke = {
   "phone:rotate": None,
   "phone:setup": None,
   "phone:pushes": Schema.Boolean,
+
+  "notes:list": NotesQuery,
+  "notes:add": NewNote,
+  "notes:remove": NoteId,
+  "notes:promote": NoteId,
 
   "skills:list": None,
   "skills:set": SetSkillState,
@@ -171,6 +177,11 @@ export interface InvokeResult {
   "phone:setup": PairingInfo
   "phone:pushes": PairingInfo
 
+  "notes:list": NotesListing
+  "notes:add": void
+  "notes:remove": void
+  "notes:promote": void
+
   "skills:list": SkillsListing
   "skills:set": SkillsListing
   "skills:plugin": SkillsListing
@@ -206,6 +217,8 @@ export interface Events {
   "session:removed": { readonly id: SessionId; readonly parentId: SessionId | null }
   "session:begin-rename": { readonly id: SessionId }
   "groups:changed": ReadonlyArray<SessionGroup>
+  // Refetch notes shown for this mission or project
+  "notes:changed": NotesQuery
   "shortcut:close": undefined
   "chat:event": { readonly id: SessionId; readonly event: ChatEvent }
   "usage:update": Usage

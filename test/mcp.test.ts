@@ -36,8 +36,8 @@ const coordinator = async () => {
 }
 
 // Bridge child process speaking JSON-RPC lines
-const bridge = (runtime: string) => {
-  const child = Bun.spawn([process.execPath, BRIDGE, "m"], { stdin: "pipe", stdout: "pipe", env: { ...process.env, DAYCARE_RUNTIME_DIR: runtime } })
+const bridge = (runtime: string, args: ReadonlyArray<string> = ["m"]) => {
+  const child = Bun.spawn([process.execPath, BRIDGE, ...args], { stdin: "pipe", stdout: "pipe", env: { ...process.env, DAYCARE_RUNTIME_DIR: runtime } })
   cleanup.push(() => child.kill())
   const replies = new Map<Json, Record<string, Json>>()
   void (async () => {
@@ -78,7 +78,16 @@ test("the bridge serves the tool list and relays calls to the coordinator", asyn
   const { rpc, toolText } = bridge(runtime)
   expect(obj((await rpc("initialize", { protocolVersion: "2025-06-18" }))["result"])?.["protocolVersion"]).toBe("2025-06-18")
   const tools = obj((await rpc("tools/list"))["result"])?.["tools"] as ReadonlyArray<{ name: string }>
-  expect(tools.map((t) => t.name).sort()).toEqual(["archive_subagent", "list_subagents", "read_subagent", "send_to_subagent", "spawn_subagent", "wait_for_subagents"])
+  expect(tools.map((t) => t.name).sort()).toEqual([
+    "archive_subagent",
+    "list_subagents",
+    "post_note",
+    "read_notes",
+    "read_subagent",
+    "send_to_subagent",
+    "spawn_subagent",
+    "wait_for_subagents",
+  ])
   const spawned = await toolText("spawn_subagent", { name: "w", task: "go" })
   expect(spawned.isError).toBe(false)
   expect(obj(parseJson(spawned.text))?.["delivered"]).toBe("provider")
@@ -86,6 +95,14 @@ test("the bridge serves the tool list and relays calls to the coordinator", asyn
   expect((parseJson(listed.text) as ReadonlyArray<{ name: string }>).map((w) => w.name)).toEqual(["w"])
   expect(await toolText("read_subagent", { worker: "nobody" })).toEqual({ isError: true, text: 'no worker "nobody"; known workers: w' })
   expect(obj((await rpc("resources/list"))["error"])?.["code"]).toBe(-32601)
+})
+
+test("a worker's bridge lists only note tools and posts as that worker", async () => {
+  const runtime = await coordinator()
+  const { rpc, toolText } = bridge(runtime, ["m", "worker"])
+  const tools = obj((await rpc("tools/list"))["result"])?.["tools"] as ReadonlyArray<{ name: string }>
+  expect(tools.map((t) => t.name)).toEqual(["post_note", "read_notes"])
+  expect(obj(parseJson((await toolText("post_note", { text: "hi" })).text))).toMatchObject({ scope: "mission" })
 })
 
 test("without a coordinator, calls fail as tool errors and the bridge stays up", async () => {

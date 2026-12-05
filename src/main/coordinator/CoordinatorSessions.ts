@@ -27,6 +27,7 @@ import { connect } from "./client.ts"
 import { restartCoordinator, startCoordinator } from "./launch.ts"
 import { buildVersion } from "../../shared/build.ts"
 import { coordinatorSetup, scriptPath } from "./paths.ts"
+import { makeNotes, Notes } from "./Notes.ts"
 import { makePhone, Phone } from "./Phone.ts"
 import { pick, view } from "./view.ts"
 import { makeWorkerModelsSync } from "./workerModels.ts"
@@ -177,6 +178,9 @@ const make = (appVersion: string) =>
           case "groups":
             trackGroups(event.groups)
             return
+          case "notes":
+            ui.send("notes:changed", { mission: event.mission, project: event.project })
+            return
           case "media":
           case "catalog":
           case "usage":
@@ -311,13 +315,16 @@ const make = (appVersion: string) =>
       }),
     }
 
-    return { service, power: power.service, phone: makePhone((command) => client.request(command)) }
+    const ask = (command: Command) => client.request(command)
+    return { service, power: power.service, phone: makePhone(ask), notes: makeNotes(ask) }
   })
 
-// Sessions, Power and Phone share one coordinator connection
+// Sessions, Power, Phone and Notes share one coordinator connection
 export const coordinatorSessions = (version: string) =>
   Layer.effectContext(
     make(version).pipe(
-      Effect.map(({ service, power, phone }) => Context.make(Sessions, service).pipe(Context.add(Power, power), Context.add(Phone, phone))),
+      Effect.map(({ service, power, phone, notes }) =>
+        Context.make(Sessions, service).pipe(Context.add(Power, power), Context.add(Phone, phone), Context.add(Notes, notes)),
+      ),
     ),
   )
