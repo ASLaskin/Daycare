@@ -1,7 +1,7 @@
 // Settings appearance panel.
 
-import { type Settings, windowOpacityOf } from "../shared/settings.ts"
-import { FONTS, MONOS, MOTIONS, setWindowOpacity } from "./appearance.ts"
+import type { Settings } from "../shared/settings.ts"
+import { FONTS, MONOS, MOTIONS } from "./appearance.ts"
 import { $, el } from "./dom.ts"
 import { choicePicker, input, onSelect, onToggle, segPicker, select } from "./fields.ts"
 import { showContext } from "./context-meter.ts"
@@ -9,6 +9,7 @@ import { refreshContexts } from "./pane.ts"
 import { renderSidebar } from "./sidebar.ts"
 import { saveSettings, settings } from "./store.ts"
 import { mountThemeEditor, renderThemeEditor } from "./theme/editor.ts"
+import { renderWindow, wireWindow } from "./settings-window.ts"
 import { renderThemePicker } from "./theme/picker.ts"
 
 const renderPickers = () => {
@@ -39,27 +40,6 @@ export const renderAppearance = () => {
   select("set-context-scale").value = String(s.contextScale)
   select("set-app-icon").value = s.appIcon
   renderWindow(s)
-}
-
-const percent = (opacity: number) => Math.round(opacity * 100)
-
-const renderWindow = (s: Settings) => {
-  const opacity = windowOpacityOf(s)
-  input("set-window-opacity").value = String(percent(opacity))
-  $("#window-opacity-val").textContent = `${percent(opacity)}%`
-  input("set-window-blur").checked = s.windowBlur
-  input("set-window-blur").disabled = opacity >= 1
-  $("#window-blur-row").classList.toggle("disabled", opacity >= 1)
-}
-
-const wireWindow = () => {
-  const slider = input("set-window-opacity")
-  slider.oninput = () => {
-    setWindowOpacity(Number(slider.value) / 100)
-    $("#window-opacity-val").textContent = `${slider.value}%`
-  }
-  slider.onchange = () => saveSettings({ windowOpacity: Number(slider.value) / 100 })
-  onToggle("set-window-blur", (windowBlur) => saveSettings({ windowBlur }))
 }
 
 export const wireAppearance = () => {

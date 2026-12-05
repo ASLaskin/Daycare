@@ -1,0 +1,16 @@
+/* See through window: surfaces in the window chrome become tints over one base layer. */
+
+html[data-glass] :is(.sidebar, .toolbar, .stage, .settings, .side-rail:not(.wide)) {
+  --bg: var(--bg-glass);
+  --panel: var(--panel-glass);
+  --panel-2: var(--panel-2-glass);
+  --panel-3: var(--panel-3-glass);
+}
+
+/* Popovers inside the chrome stay readable */
+html[data-glass] :is(.ctx-tip, .peek, .usage-tip, .chat-jump, .chat-attach-menu) {
+  --bg: var(--bg-solid);
+  --panel: var(--panel-solid);
+  --panel-2: var(--panel-2-solid);
+  --panel-3: var(--panel-3-solid);
+}

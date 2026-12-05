@@ -32,7 +32,7 @@
 .paint button:hover:not(:disabled) { background: var(--panel-3); }
 .paint button:disabled { opacity: 0.4; }
 .paint .paint-tool.active { border-color: var(--accent); color: var(--accent); }
-.paint .paint-done { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.paint .paint-done { background: var(--accent); border-color: var(--accent); color: var(--bg-solid); }
 .paint-size { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .paint-size-range { width: 110px; }
 .paint-size-value { min-width: 22px; font: 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--text); }

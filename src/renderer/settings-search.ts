@@ -37,7 +37,7 @@ const entriesOf = (panel: PanelInfo): ReadonlyArray<Entry> => {
     { label: panel.label, detail: "", target: root },
     ...collect(root, ".card", (card) => ({ label: textOf(card.querySelector(".card-title")), detail: textOf(card.querySelector(":scope > .hint")) })),
     ...collect(root, ".toggle-row, .shortcut-row", (row) => ({ label: textOf(row.querySelector(".toggle-label")), detail: textOf(row.querySelector(".hint")) })),
-    ...collect(root, ".field-grid > label", (label) => ({ label: ownText(label), detail: "" })),
+    ...collect(root, ".field-grid > label, .slider-field", (label) => ({ label: ownText(label), detail: "" })),
   ]
   return found.filter((e) => e.label).map((e) => ({ ...e, panel }))
 }

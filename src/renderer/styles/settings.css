@@ -11,7 +11,7 @@
 body.settings-open .work { visibility: hidden; }
 
 .settings-nav { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 8px 12px 14px; border-right: 1px solid var(--line); }
-.settings-search { width: 100%; padding: 6px 10px; font-size: 12.5px; background: var(--glass-panel); }
+.settings-search { width: 100%; padding: 6px 10px; font-size: 12.5px; background: var(--panel); }
 .settings-tabs, .settings-results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .settings-tabs button, .settings-result { background: transparent; color: var(--muted); padding: 7px 10px; border-radius: var(--r-sm); font-size: 13px; text-align: left; }
 .settings-tabs button:hover, .settings-result:hover { background: var(--panel-2); color: var(--text); }
@@ -34,7 +34,7 @@ body.settings-open .work { visibility: hidden; }
 .settings-panel.hidden { display: none; }
 
 .card {
-  background: var(--glass-panel);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   padding: 16px;
@@ -44,7 +44,7 @@ body.settings-open .work { visibility: hidden; }
 }
 .card.highlight {
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), var(--glass-panel);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%), var(--panel);
 }
 .card-title { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; }
 .card-title + .hint { margin-top: -6px; }
@@ -167,3 +167,7 @@ body.settings-open .work { visibility: hidden; }
 .custom-button-rows { display: flex; flex-direction: column; gap: 6px; }
 .custom-button-row { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; align-items: center; }
 .custom-button-row .ghost { padding: 4px 8px; font-size: 12px; }
+.slider-field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.slider-field .seg { align-self: flex-start; }
+.window-glass-options { display: flex; flex-direction: column; gap: 12px; transition: opacity var(--t) var(--ease); }
+.window-glass-options.disabled { opacity: 0.45; }
